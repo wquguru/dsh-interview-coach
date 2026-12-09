@@ -71,7 +71,7 @@
 open index.html
 
 # 方式二：起一个本地静态服务器，语音作答可用（推荐）
-cd interview-english-coach/web
+cd dsh-interview-coach/web
 python3 -m http.server 5173
 # 然后打开 http://localhost:5173
 ```
@@ -144,7 +144,7 @@ JSON 提取兜底，但强烈建议用支持该参数的模型。
 ## 项目结构
 
 ```
-interview-english-coach/
+dsh-interview-coach/
 ├── index.html              # 四个视图：首页 / 面试 / 反馈 / 复盘（静态骨架）
 ├── css/style.css           # 全部样式：白底墨黑 + 朱红强调，含移动端适配
 ├── js/

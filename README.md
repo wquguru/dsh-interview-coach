@@ -71,8 +71,8 @@
 要求：LobsterAI（DeepSeek Harness 0.2.x），语音识别需要 macOS 26 和 Xcode Command Line Tools。
 
 ```bash
-git clone https://github.com/wquguru/interview-english-coach.git
-cd interview-english-coach/plugin
+git clone https://github.com/wquguru/dsh-interview-coach.git
+cd dsh-interview-coach/plugin
 bash scripts/build-native.sh      # 编译本地语音识别，产物在 bin/iec-transcribe
 ```
 

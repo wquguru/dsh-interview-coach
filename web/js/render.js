@@ -410,7 +410,7 @@ window.Render = (function () {
     L.push('');
     L.push('---');
     L.push('');
-    L.push('由 [Interview English Coach](https://github.com/wquguru/interview-english-coach) 生成 · MIT License');
+    L.push('由 [dsh-interview-coach](https://github.com/wquguru/dsh-interview-coach) 生成 · MIT License');
     L.push('');
     return L.join('\n');
   }
