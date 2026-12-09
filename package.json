@@ -1,0 +1,57 @@
+{
+  "name": "dsh-interview-coach",
+  "version": "1.0.0",
+  "description": "英文面试官 · 夜场面试间：在龙虾里做英文技术面试陪练（出题 / 语音作答 / 评分 / 母语重放 / 成绩单 / 薄弱点记忆）",
+  "type": "module",
+  "main": "plugin/lib/index.js",
+  "exports": {
+    ".": "./plugin/lib/index.js",
+    "./client": "./plugin/lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "plugin/lib",
+    "plugin/bin",
+    "plugin/assets",
+    "plugin/fonts",
+    "plugin/native",
+    "plugin/scripts",
+    "plugin/cordis.patch.yml",
+    "plugin/README.md",
+    "plugin/package.json",
+    "plugin/LICENSE"
+  ],
+  "scripts": {
+    "build:native": "bash plugin/scripts/build-native.sh",
+    "check": "node --check plugin/lib/index.js && node --check plugin/lib/client.js"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "english",
+    "interview",
+    "lobsterai"
+  ],
+  "engines": {
+    "dsh": ">=0.2.0 <0.3.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./plugin/cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ],
+      "platform": "web"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "*"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wquguru/dsh-interview-coach.git"
+  }
+}

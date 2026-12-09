@@ -16,7 +16,12 @@ export const inject = ['llm', 'agentDefaultModel', 'connection', 'tools']
 const PREFIX = 'interview-coach'
 const PKG_DIR = join(dirname(fileURLToPath(import.meta.url)), '..')
 const FONT_DIR = join(PKG_DIR, 'fonts')
-const TRANSCRIBE_BIN = join(PKG_DIR, 'bin', 'iec-transcribe')
+const SWIFT_SRC = join(PKG_DIR, 'native', 'iec-transcribe.swift')
+// 本机识别器可能在插件目录（手动 build-native.sh）或数据目录（首次运行自动编译）
+function transcribeBin() {
+  const cands = [join(PKG_DIR, 'bin', 'iec-transcribe'), join(dataDir(), 'bin', 'iec-transcribe')]
+  return cands.find((p) => existsSync(p)) || ''
+}
 const ASSET_DIR = join(PKG_DIR, 'assets')
 const QUESTION_COUNT = 3 // 一场 3 题
 const SESSION_CAP = 60 // history 里最多保留多少场
@@ -647,11 +652,45 @@ function offlinePlan(role, level, count) {
    ========================================================================== */
 
 let sttCache = { at: 0, value: null }
+let buildPromise = null
+let buildFailed = false
+
+// 从 GitHub 或包名安装时没有 bin/：在 macOS 上首次用到时后台编译一次。
+// 先用 xcode-select -p 确认装了命令行工具，避免 swiftc 弹系统安装框。
+function buildTranscriber() {
+  if (buildPromise) return buildPromise
+  buildPromise = new Promise((resolve) => {
+    if (process.platform !== 'darwin' || !existsSync(SWIFT_SRC)) { buildFailed = true; resolve(false); return }
+    execFile('xcode-select', ['-p'], { timeout: 5000 }, (e) => {
+      if (e) { buildFailed = true; resolve(false); return }
+      const dirs = [join(PKG_DIR, 'bin'), join(dataDir(), 'bin')]
+      const attempt = (i) => {
+        if (i >= dirs.length) { buildFailed = true; resolve(false); return }
+        try { mkdirSync(dirs[i], { recursive: true }) } catch { attempt(i + 1); return }
+        const out = join(dirs[i], 'iec-transcribe')
+        execFile('swiftc', ['-O', '-parse-as-library', '-o', out, SWIFT_SRC], { timeout: 300_000 }, (err) => {
+          if (err || !existsSync(out)) { attempt(i + 1); return }
+          try { chmodSync(out, 0o755) } catch {}
+          sttCache = { at: 0, value: null }
+          resolve(true)
+        })
+      }
+      attempt(0)
+    })
+  })
+  return buildPromise
+}
 
 function probeTranscriber() {
   return new Promise((resolve) => {
-    if (!existsSync(TRANSCRIBE_BIN)) {
-      resolve({ available: false, reason: '没有编译本地识别（bin/iec-transcribe 不存在），可以打字或导入录音' })
+    const bin = transcribeBin()
+    if (!bin) {
+      if (process.platform === 'darwin' && !buildFailed) {
+        buildTranscriber()
+        resolve({ available: false, building: true, reason: '正在首次编译本机识别（约 1 分钟），可以先打字或导入录音' })
+        return
+      }
+      resolve({ available: false, reason: '没有编译本地识别（需要 macOS 26 和 Xcode Command Line Tools），可以打字、导入录音或接云识别' })
       return
     }
     // 开发开关：建了 ~/.dsh-interview-coach/no-local 就当作这台机器没有本机识别（演示不支持的机器）
@@ -664,7 +703,7 @@ function probeTranscriber() {
       return
     }
     // 无参数运行会打印 usage 并以 2 退出：能跑起来就说明系统支持 SpeechTranscriber
-    execFile(TRANSCRIBE_BIN, [], { timeout: 6000 }, (err, stdout) => {
+    execFile(bin, [], { timeout: 6000 }, (err, stdout) => {
       if (String(stdout || '').indexOf('usage') > -1) {
         resolve({ available: true, reason: '' })
         return
@@ -690,7 +729,7 @@ function transcribeWav(b64) {
       dir = mkdtempSync(join(tmpdir(), 'iec-'))
       const wavPath = join(dir, 'answer.wav')
       writeFileSync(wavPath, Buffer.from(String(b64 || ''), 'base64'))
-      execFile(TRANSCRIBE_BIN, [wavPath, ...HINT_WORDS], { timeout: 90_000, maxBuffer: 1 << 24 }, (err, stdout, stderr) => {
+      execFile(transcribeBin(), [wavPath, ...HINT_WORDS], { timeout: 90_000, maxBuffer: 1 << 24 }, (err, stdout, stderr) => {
         try {
           if (dir) rmSync(dir, { recursive: true, force: true })
         } catch {}
@@ -961,6 +1000,8 @@ function humanError(e) {
 }
 
 export function apply(ctx) {
+  // 从 GitHub 安装时没有预编译的本机识别器：装好就在后台编译，第一次开面试时通常已经就绪
+  if (process.platform === 'darwin' && !transcribeBin()) buildTranscriber()
   const rpc = {
     async state() {
       const h = loadHistory()
