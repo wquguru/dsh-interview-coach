@@ -3,9 +3,9 @@
 //       ③ 把 rpc 暴露给页面；④ 给龙虾智能体注册 english_drill / english_progress 两个工具；
 //       ⑤ 把每场结果累计写进 ~/.dsh-interview-coach/history.json。
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { mkdirSync, writeFileSync, readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync, existsSync, mkdtempSync, rmSync, chmodSync, appendFileSync } from 'node:fs'
 import { execFile } from 'node:child_process'
-import { homedir, tmpdir } from 'node:os'
+import { homedir, tmpdir, release } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -16,6 +16,7 @@ const PREFIX = 'interview-coach'
 const PKG_DIR = join(dirname(fileURLToPath(import.meta.url)), '..')
 const FONT_DIR = join(PKG_DIR, 'fonts')
 const TRANSCRIBE_BIN = join(PKG_DIR, 'bin', 'iec-transcribe')
+const ASSET_DIR = join(PKG_DIR, 'assets')
 const QUESTION_COUNT = 3 // 一场 3 题
 const SESSION_CAP = 60 // history 里最多保留多少场
 
@@ -444,10 +445,11 @@ function evaluatePrompt({ role, level, type, question, followup, followupAnswer,
       '- rewrite: THE MOST IMPORTANT FIELD. Rewrite the candidate answer the way a native senior engineer would say the same thing out loud.',
       '  Keep every fact, number, company detail and experience identical; change only the expression. One entry per sentence of the candidate answer, in the original order, and "original" must be that sentence copied verbatim from the candidate answer.',
       '  If the candidate said almost nothing, still produce one entry that turns what they said into a full native sentence.',
+      '- asr_fixes: every technical word you had to restore from a speech-recognition mishearing, as {"heard":"cash","meant":"cache"}. Empty array if none. Only real mishearings of technical terms.',
       '- coverage: 3-5 key points a strong answer covers, written in Chinese, with "hit" true/false for this answer.',
       '- summary: 2-3 Chinese sentences. Point at what worked, what cost points, and one concrete fix. No empty praise.',
       '- reference: a natural spoken model answer in English, 80-140 words, first person, same role and level, answering the question directly. No markdown.',
-      'Return JSON: {"fluency":0,"expression":0,"technical":0,"star":0,"grammar":[{"original":"","correction":"","tag":"","note":""}],"upgrades":[{"from":"","to":""}],"coverage":[{"point":"","hit":true}],"rewrite":[{"original":"","native":""}],"summary":"","reference":""}'
+      'Return JSON: {"fluency":0,"expression":0,"technical":0,"star":0,"grammar":[{"original":"","correction":"","tag":"","note":""}],"upgrades":[{"from":"","to":""}],"coverage":[{"point":"","hit":true}],"rewrite":[{"original":"","native":""}],"asr_fixes":[{"heard":"","meant":""}],"summary":"","reference":""}'
     ]
   )
   return parts.join('\n')
@@ -594,6 +596,13 @@ function normalizeFeedback(data, answer) {
       return true
     }).slice(0, 6),
     rewrite: normalizeRewrite(d.rewrite, answer),
+    asrFixes: asArray(d.asr_fixes || d.asrFixes).map((f) => {
+      if (!f || !f.heard || !f.meant) return null
+      const heard = String(f.heard).trim()
+      const meant = String(f.meant).trim()
+      if (!heard || !meant || fingerprint(heard) === fingerprint(meant)) return null
+      return { heard, meant }
+    }).filter(Boolean).slice(0, 6),
     summary: String(d.summary || d.comment || '').trim(),
     reference: String(d.reference || d.reference_answer || d.model_answer || '').trim()
   }
@@ -642,6 +651,11 @@ function probeTranscriber() {
   return new Promise((resolve) => {
     if (!existsSync(TRANSCRIBE_BIN)) {
       resolve({ available: false, reason: '没有编译本地识别（bin/iec-transcribe 不存在），可以打字或导入录音' })
+      return
+    }
+    // 开发开关：建了 ~/.dsh-interview-coach/no-local 就当作这台机器没有本机识别（演示不支持的机器）
+    if (existsSync(join(dataDir(), 'no-local'))) {
+      resolve({ available: false, reason: '这台机器的系统低于 macOS 26' })
       return
     }
     if (process.platform !== 'darwin') {
@@ -706,6 +720,125 @@ function transcribeWav(b64) {
 }
 
 /* ==========================================================================
+   云端识别：蚂蚁 Ling 开放平台 Ming-3.0-audio-flash（免费）
+   key 只存在本机 ~/.dsh-interview-coach/voice.json（0600），不进仓库、不进日志
+   ========================================================================== */
+
+const LING_URL = 'https://api.ant-ling.com/v1/chat/completions'
+const LING_MODEL = 'Ming-3.0-audio-flash'
+const LING_SIGNUP = 'https://chat.ant-ling.com/platform/api'
+const DEMO_TRUTH = 'Last year I design a read-through cache with Redis, so our p99 latency drop from 800 milliseconds to 120. We push every event to Kafka and run the services on Kubernetes.'
+const VERBATIM_PROMPT = [
+  'You are a verbatim speech-to-text engine for an English interview practice app.',
+  'Transcribe exactly what the speaker says, word for word. Keep every grammar mistake, wrong tense, missing plural and filler (um, uh) exactly as spoken - never correct them: the app grades the speaker on these mistakes.',
+  'Spell technical terms the way engineers write them (Redis, Kafka, Kubernetes, PostgreSQL, gRPC, p99, cache, idempotent).',
+  'Write numbers as digits. Output only the transcript, nothing else. If nothing is said, output NONE.'
+].join(' ')
+
+function voicePath() {
+  return join(dataDir(), 'voice.json')
+}
+function loadVoice() {
+  try {
+    const v = JSON.parse(readFileSync(voicePath(), 'utf8'))
+    return { engine: ['auto', 'local', 'cloud'].includes(v.engine) ? v.engine : 'auto', key: String(v.key || '') }
+  } catch {
+    return { engine: 'auto', key: '' }
+  }
+}
+function saveVoice(v) {
+  mkdirSync(dataDir(), { recursive: true })
+  writeFileSync(voicePath(), JSON.stringify({ engine: v.engine, key: v.key }, null, 2), 'utf8')
+  try { chmodSync(voicePath(), 0o600) } catch {}
+}
+function keyTail(k) {
+  return k ? 'sk-…' + k.slice(-4) : ''
+}
+
+// macOS 26 = Darwin 25：本机 SpeechTranscriber 从这一版起才有
+function macInfo() {
+  const darwin = Number(String(release()).split('.')[0]) || 0
+  return { mac: process.platform === 'darwin', darwin, macos: darwin >= 20 ? darwin + 1 : 0 }
+}
+
+async function cloudTranscribe(b64, key) {
+  if (!key) throw new Error('还没配置云识别 key')
+  const t0 = Date.now()
+  const body = {
+    model: LING_MODEL,
+    stream: false,
+    temperature: 0,
+    max_tokens: 900,
+    thinking: { type: 'disabled' },
+    messages: [
+      { role: 'system', content: VERBATIM_PROMPT },
+      { role: 'user', content: [
+        { type: 'audio_url', audio_url: { url: 'data:audio/wav;base64,' + b64 } },
+        { type: 'text', text: 'Transcribe.' }
+      ] }
+    ]
+  }
+  const ctl = new AbortController()
+  const timer = setTimeout(() => ctl.abort(), 45_000)
+  let res
+  try {
+    res = await fetch(LING_URL, {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: ctl.signal
+    })
+  } catch (e) {
+    throw new Error(e && e.name === 'AbortError' ? '云识别 45 秒没响应' : '连不上 api.ant-ling.com（检查网络或代理）')
+  } finally {
+    clearTimeout(timer)
+  }
+  if (res.status === 401 || res.status === 403) throw new Error('key 不对或已失效（401）')
+  if (res.status === 429) throw new Error('云识别太频繁了，等几秒再试（429）')
+  if (!res.ok) throw new Error('云识别返回 ' + res.status)
+  const data = await res.json().catch(() => null)
+  try {
+    appendFileSync(join(tmpdir(), 'interview-coach-llm.log'), JSON.stringify({ t: new Date().toISOString(), asr: 'cloud', secs: (Date.now() - t0) / 1000, audioKB: Math.round(b64.length * 0.75 / 1024) }) + '\n')
+  } catch {}
+  let text = String((data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '').trim()
+  if (/^none\.?$/i.test(text)) text = ''
+  return { text, seconds: (Date.now() - t0) / 1000 }
+}
+
+async function localTranscribe(b64) {
+  const t0 = Date.now()
+  const out = await transcribeWav(b64)
+  return { text: out.text, seconds: (Date.now() - t0) / 1000 }
+}
+
+// 当前该用哪个引擎：auto = 有 key 用云，否则本机
+async function pickEngine() {
+  const v = loadVoice()
+  const local = await sttStatus()
+  if (v.engine === 'local' && local.available) return 'local'
+  if (v.engine === 'cloud' && v.key) return 'cloud'
+  if (v.key) return 'cloud'
+  if (local.available) return 'local'
+  return ''
+}
+
+async function voiceStatus() {
+  const v = loadVoice()
+  const local = await sttStatus()
+  const engine = await pickEngine()
+  return {
+    engine, // 'local' | 'cloud' | ''
+    pref: v.engine,
+    hasKey: !!v.key,
+    keyTail: keyTail(v.key),
+    local: { available: local.available, reason: local.reason },
+    mac: macInfo(),
+    cloud: { model: LING_MODEL, signup: LING_SIGNUP, host: 'api.ant-ling.com' },
+    demoTruth: DEMO_TRUTH
+  }
+}
+
+/* ==========================================================================
    分数
    ========================================================================== */
 
@@ -756,9 +889,11 @@ export function apply(ctx) {
         if (sel && sel.provider && sel.model) model = `${sel.provider}/${sel.model}`
       } catch {}
       const last = h.sessions[0]
+      const voice = await voiceStatus()
       return {
         model,
         stt,
+        voice,
         progress: progressSummary(h),
         defaults: {
           role: last ? normalizeRole(last.role) : 'backend',
@@ -952,18 +1087,96 @@ export function apply(ctx) {
       }
     },
 
+    // p.partial = true：录音中途的准实时字幕。只走本机（快、零成本）；本机不可用时跳过
     async transcribe(p) {
       const wav = String((p && p.wav) || '')
       if (!wav) throw new Error('没有收到音频。')
-      const status = await sttStatus()
-      if (!status.available) return { unavailable: true, reason: status.reason, text: '' }
+      const partial = !!(p && p.partial)
+      const local = await sttStatus()
+      if (partial) {
+        if (!local.available) return { skip: true, text: '' }
+        try {
+          const out = await localTranscribe(wav)
+          return { text: out.text, engine: 'local', seconds: out.seconds }
+        } catch {
+          return { skip: true, text: '' }
+        }
+      }
+      const engine = await pickEngine()
+      if (!engine) return { unavailable: true, needSetup: true, reason: '这台机器没有本机识别，接上免费的云识别就能开口答。', text: '' }
+      if (engine === 'cloud') {
+        try {
+          const out = await cloudTranscribe(wav, loadVoice().key)
+          return { text: out.text, engine: 'cloud', seconds: out.seconds }
+        } catch (e) {
+          if (!local.available) return { unavailable: true, needSetup: true, reason: '云识别失败：' + humanError(e), text: '' }
+          try {
+            const out = await localTranscribe(wav)
+            return { text: out.text, engine: 'local', seconds: out.seconds, fellBack: '云识别失败（' + humanError(e) + '），这次先用本机识别' }
+          } catch (e2) {
+            return { unavailable: true, reason: humanError(e2), text: '' }
+          }
+        }
+      }
       try {
-        const out = await transcribeWav(wav)
-        return { unavailable: false, text: out.text, seconds: out.seconds }
+        const out = await localTranscribe(wav)
+        return { text: out.text, engine: 'local', seconds: out.seconds }
       } catch (e) {
         sttCache = { at: 0, value: null } // 下次重新探测
         return { unavailable: true, reason: humanError(e), text: '' }
       }
+    },
+
+    // 页面里直接 GET 插件路由会 400，二进制资源一律走 rpc（base64）
+    async demoAudio() {
+      return { b64: readFileSync(join(ASSET_DIR, 'demo-answer.wav')).toString('base64'), type: 'audio/wav' }
+    },
+
+    async fonts() {
+      return {
+        inter: readFileSync(join(FONT_DIR, 'inter-tight-400.woff2')).toString('base64'),
+        mono: readFileSync(join(FONT_DIR, 'jetbrains-mono-400.woff2')).toString('base64')
+      }
+    },
+
+    async voice() {
+      return voiceStatus()
+    },
+
+    // 保存：key 先真打一次云识别（用自带的示例录音）验证，通过才落盘
+    async voiceSave(p) {
+      const v = loadVoice()
+      const engine = ['auto', 'local', 'cloud'].includes(p && p.engine) ? p.engine : v.engine
+      let key = v.key
+      let check = null
+      if (p && typeof p.key === 'string') {
+        key = p.key.trim()
+        if (key) {
+          const wav = readFileSync(join(ASSET_DIR, 'demo-answer.wav')).toString('base64')
+          const out = await cloudTranscribe(wav, key) // 失败直接抛错，前端显示原因
+          if (!out.text) throw new Error('key 能用，但这次没识别出文字，再试一次')
+          check = out
+        }
+      }
+      saveVoice({ engine, key })
+      return Object.assign(await voiceStatus(), { check })
+    },
+
+    // 同一段音频交给两个引擎，并排对比。没传 wav 就用自带的示例录音
+    async voiceDuel(p) {
+      const own = String((p && p.wav) || '')
+      const wav = own || readFileSync(join(ASSET_DIR, 'demo-answer.wav')).toString('base64')
+      const v = loadVoice()
+      const key = String((p && p.key) || '').trim() || v.key
+      const local = await sttStatus()
+      const run = async (fn) => {
+        try { return Object.assign({ ok: true }, await fn()) } catch (e) { return { ok: false, error: humanError(e) } }
+      }
+      const [a, b] = await Promise.all([
+        local.available ? run(() => localTranscribe(wav)) : Promise.resolve({ ok: false, error: local.reason || '这台机器不支持本机识别' }),
+        key ? run(() => cloudTranscribe(wav, key)) : Promise.resolve({ ok: false, error: '还没填 key' })
+      ])
+      return { truth: own ? '' : DEMO_TRUTH, local: a, cloud: b }
     },
 
     async history() {
@@ -1010,6 +1223,26 @@ export function apply(ctx) {
   }
 
   // 字体：随包自带的 woff2，由页面里 @font-face 引用（不外链）；失败则回退系统字体
+  ctx.effect(() => {
+    const dispose = ctx.connection.fetch.register({
+      path: `/api/${PREFIX}/demo.wav`,
+      methods: ['GET'],
+      fetch: async () => {
+        try {
+          return new Response(readFileSync(join(ASSET_DIR, 'demo-answer.wav')), {
+            status: 200,
+            headers: { 'content-type': 'audio/wav', 'cache-control': 'public, max-age=86400' }
+          })
+        } catch (e) {
+          return new Response('demo error: ' + humanError(e), { status: 500 })
+        }
+      }
+    })
+    return () => {
+      if (typeof dispose === 'function') dispose()
+    }
+  }, 'interview-coach demo audio')
+
   const FONT_FILES = new Set(['inter-tight-400.woff2', 'jetbrains-mono-400.woff2'])
   ctx.effect(() => {
     const dispose = ctx.connection.fetch.register({

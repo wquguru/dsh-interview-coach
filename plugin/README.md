@@ -4,7 +4,7 @@
 
 - 界面照着设计稿 `reference/design-stage.dc.html` 做：底色 `#09090B`、荧光绿 `#C6F432`、Inter Tight + JetBrains Mono（随包自带 woff2，不外链）。
 - 出题 / 评分走宿主模型（龙虾里就是 lobsterai-server 的积分模型，不用填 Key），模型挂了自动落到包内离线题库。
-- 语音识别走 macOS 26 自带的 `SpeechTranscriber`（本机跑，音频不出机器）；识别不可用时页面只留打字。
+- 语音识别有两个引擎：macOS 26 自带的 `SpeechTranscriber`（本机跑，音频不出机器），和蚂蚁 Ling 开放平台的 `Ming-3.0-audio-flash` 云识别（免费，粘一个 key 就能用）。配了 key 默认走云识别，录音时仍用本机出实时字幕；两个都没有时页面引导接云识别，也能打字。
 
 ```
 plugin/
@@ -13,6 +13,7 @@ plugin/
   lib/index.js          服务端：模型调用、rpc、工具、历史数据、本地识别
   lib/client.js         页面（React.createElement 手写，不打包）
   fonts/                Inter Tight / JetBrains Mono（woff2，可变字体）
+  assets/demo-answer.wav  听写引擎页「盲听对决」用的示例录音（带 2 处语法错、5 个技术词）
   native/iec-transcribe.swift   本地识别源码
   bin/                  iec-transcribe 编译产物（运行 build-native.sh 生成）
   scripts/build-native.sh       编译脚本
@@ -30,6 +31,8 @@ plugin/
    ```
 
    编译成功后左栏点开「英文面试官」，麦克风和「导入录音」才会出现。
+
+   不是 macOS 26，或者嫌本机识别听不准技术词：右上角点 **VOICE**，到「听写引擎」页粘一个 Ling key（[chat.ant-ling.com/platform/api](https://chat.ant-ling.com/platform/api) 注册后新建 API 令牌，`sk-` 开头）。页面会用示例录音真打一次云识别，通过才保存。
 
 3. 重启 / 重新加载龙虾，左栏出现 **英文面试官**，点开就是整页应用。
 
@@ -61,9 +64,12 @@ plugin/
 | `POST /api/interview-coach/evaluate` | 评分 + 语法 + 改写逐句对照（`rewrite`）+ 标准答案 |
 | `POST /api/interview-coach/followup` | 一句追问 |
 | `POST /api/interview-coach/report` | 成绩单（总分 / 每题 / 3 类错误 / 5 个表达）并落盘 |
-| `POST /api/interview-coach/transcribe` | base64 wav → 文本；不可用时回 `{unavailable:true, reason}` |
+| `POST /api/interview-coach/transcribe` | base64 wav → 文本。`partial:true` 是录音中的实时字幕，只走本机；最终转写按引擎设置走云或本机，云失败自动退回本机（`fellBack`）。都不可用时回 `{unavailable:true, needSetup:true}` |
+| `POST /api/interview-coach/voice` | 听写引擎状态：当前引擎、偏好（auto / local / cloud）、是否有 key、本机是否可用 |
+| `POST /api/interview-coach/voiceSave` | 保存偏好或 key；填了 key 会先用示例录音实测一次云识别 |
+| `POST /api/interview-coach/voiceDuel` | 同一段音频同时交给本机和云识别，返回两边结果和耗时（不传 wav 就用示例录音） |
+| `POST /api/interview-coach/demoAudio` / `fonts` | 示例录音、字体的 base64（页面里直接 GET 插件路由会 400，二进制一律走 rpc） |
 | `POST /api/interview-coach/history` | 最近 12 场 + 进度 |
-| `GET  /api/interview-coach/font?f=<file>` | 随包 woff2（`@font-face` 用，失败自动回退系统字体） |
 
 ## 给龙虾智能体用的两个工具
 
@@ -76,10 +82,12 @@ plugin/
 
 ## 几个实现细节
 
-- **识别会听错技术词**（cache → cash、Redis → Rediz）：评分提示词要求模型先按上下文还原同音技术词，再判语法，不能算成用户的错。
+- **本机识别会听错技术词，还会替你改对语法**：同一段示例录音，本机把 cache 写成 cash、Redis 写成 rediz、Kubernetes 写成 Quberni，还把原话里的 design、drop 改成了 designed、dropped；云识别 5 个技术词全对，两处语法错原样保留。评分提示词仍会按上下文还原同音技术词（`asr_fixes` 字段返回还原了哪些），用本机识别时成绩页会提示「本机把 X 听成了 Y」，一键去听写引擎页对比。
+- **云识别提示词要求逐字照录**：不许纠正语法、时态、单复数，技术词按工程师的写法拼，数字写阿拉伯数字。
 - **准实时字幕**：录音中每 1.2 秒把「已录的全部音频」送一次转写；同一时刻只允许一个转写在飞，停止后再做一次最终转写。单次录音上限 3 分钟。
-- **不上传音频**：识别在本机 `bin/iec-transcribe` 里完成，页面上传的只是 base64 的 16k 单声道 wav 给**本地**进程。
-- **字体**：`fonts/` 里是 Inter Tight 和 JetBrains Mono 的可变字体各一份（SIL OFL 1.1），声明 `font-weight: 100 900`，由插件后端的 `/font` 路由提供，不外链。
+- **音频去向**：本机识别在 `bin/iec-transcribe` 里完成，音频不出电脑；选了云识别时，最终转写的音频（已去掉首尾静音）会发给 `api.ant-ling.com`。key 只存在 `~/.dsh-interview-coach/voice.json`（权限 0600），不进仓库、不进日志。
+- **开发开关**：建一个空文件 `~/.dsh-interview-coach/no-local`，插件就当这台机器没有本机识别，用来看不支持的机器上的引导流程。
+- **字体**：`fonts/` 里是 Inter Tight 和 JetBrains Mono 的可变字体各一份（SIL OFL 1.1），声明 `font-weight: 100 900`，由插件后端经 rpc 以 base64 提供、页面转成 blob 注册，不外链。
 - **不依赖打包器**：`lib/client.js` 手写 `React.createElement`，只用 hooks 和 `window.__ModuleLoader__`，`lib/index.js` 单文件 ESM。
 
 ## 自检

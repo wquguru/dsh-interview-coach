@@ -277,6 +277,125 @@ window.__ModuleLoader__.load({
 .iec-busybar{position:fixed;top:0;left:0;right:0;height:2px;z-index:30;background:rgba(198,244,50,.12);overflow:hidden}
 .iec-busybar i{display:block;height:100%;width:38%;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:iecSweep 1.25s ease-in-out infinite}
 @keyframes iecSweep{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+/* ---------- 听写引擎：配置页 ---------- */
+.iec-vchip{display:inline-flex;align-items:center;gap:7px;font-family:${MONO};font-size:11px;color:var(--muted);border:1px solid var(--line2);border-radius:8px;padding:0 10px;height:30px;background:transparent;cursor:pointer;white-space:nowrap;transition:all .2s}
+.iec-vchip:hover{border-color:#52525B;color:var(--text)}
+.iec-vchip i{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.iec-vchip.warn{color:#FCD34D;border-color:rgba(252,211,77,.35)}
+.iec-vchip.warn i{background:#FCD34D;box-shadow:0 0 10px #FCD34D;animation:iecPulse 1.6s ease-out infinite}
+.iec-voice{position:relative;z-index:1;width:100%;max-width:1180px;margin:0 auto;padding:clamp(6px,2vh,28px) clamp(18px,3vw,40px) 64px;display:flex;flex-direction:column;gap:clamp(26px,4vh,44px)}
+.iec-vhero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(18px,4vw,56px);align-items:end}
+@media (max-width:900px){.iec-vhero{grid-template-columns:minmax(0,1fr)}}
+.iec-vh1{margin:14px 0 0;font-size:clamp(36px,5vw,66px);line-height:.98;letter-spacing:-.045em;font-weight:600}
+.iec-vh1 em{font-style:normal;color:var(--accent)}
+.iec-vstat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.iec-vstat div{background:#0C0C0F;padding:14px 14px 13px;display:flex;flex-direction:column;gap:6px}
+.iec-vstat b{font-family:${MONO};font-weight:400;font-size:clamp(20px,2.2vw,28px);letter-spacing:-.03em;color:var(--text)}
+.iec-vstat b.g{color:var(--accent)}
+.iec-vstat span{font-size:11.5px;color:var(--dim)}
+
+.iec-duel{position:relative;border-radius:24px;border:1px solid var(--line2);background:linear-gradient(180deg,#0F0F12,#0A0A0C);padding:clamp(18px,2.4vw,30px);display:flex;flex-direction:column;gap:20px;overflow:hidden}
+.iec-duel:before{content:'';position:absolute;inset:-1px;border-radius:24px;pointer-events:none;background:radial-gradient(600px 220px at 50% -40px,rgba(198,244,50,.09),transparent 70%)}
+.iec-duelhead{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.iec-dueltitle{font-size:clamp(20px,2.2vw,26px);font-weight:600;letter-spacing:-.02em}
+.iec-duelsub{font-size:13px;color:var(--dim);margin-top:6px;max-width:60ch;line-height:1.6}
+.iec-wave{position:relative;height:64px;display:flex;align-items:center;gap:2px;cursor:pointer;padding:0 2px}
+.iec-wave i{flex:1;min-width:2px;border-radius:2px;background:#2A2A30;transition:background .12s}
+.iec-wave i.on{background:var(--accent);box-shadow:0 0 8px rgba(198,244,50,.35)}
+.iec-wave .ph{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--accent);box-shadow:0 0 12px var(--accent);pointer-events:none}
+.iec-lanes{position:relative;display:flex;flex-direction:column;gap:10px}
+.iec-lane{display:grid;grid-template-columns:200px minmax(0,1fr) 150px;gap:18px;align-items:start;padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.012);transition:border-color .4s,background .4s}
+@media (max-width:900px){.iec-lane{grid-template-columns:minmax(0,1fr)}}
+.iec-lane.truth{border-style:dashed;border-color:#2C2C33}
+.iec-lane.win{border-color:rgba(198,244,50,.45);background:rgba(198,244,50,.035);box-shadow:0 0 0 1px rgba(198,244,50,.08),0 18px 60px -30px rgba(198,244,50,.35)}
+.iec-lane .who{display:flex;flex-direction:column;gap:5px;min-width:0}
+.iec-lane .who b{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.iec-lane .who span{font-family:${MONO};font-size:10.5px;color:var(--dim);letter-spacing:.02em;line-height:1.5}
+.iec-lane .txt{font-size:clamp(15px,1.5vw,18px);line-height:1.75;color:#D4D4D8;min-height:1.75em;font-family:${SANS}}
+.iec-lane .txt .wd{display:inline;animation:iecWord .28s ease both}
+@keyframes iecWord{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}
+.iec-lane .txt .bad{color:#FCA5A5;text-decoration:line-through;text-decoration-color:rgba(252,165,165,.6);text-decoration-thickness:1.5px}
+.iec-lane .txt .fix{color:#FCD34D;border-bottom:1.5px dashed rgba(252,211,77,.7)}
+.iec-lane .txt .gram{color:#FCD34D;border-bottom:1.5px solid rgba(252,211,77,.5)}
+.iec-lane .txt .tech{color:var(--accent)}
+.iec-lane .txt .diff{color:#FCD34D;background:rgba(252,211,77,.08);border-radius:4px;padding:0 2px}
+.iec-lane .txt .wait{color:var(--faint);font-size:14px}
+.iec-lane .score{display:flex;flex-direction:column;gap:8px;align-items:flex-end;text-align:right;font-family:${MONO}}
+@media (max-width:900px){.iec-lane .score{align-items:flex-start;text-align:left;flex-direction:row;flex-wrap:wrap}}
+.iec-lane .score b{font-size:22px;font-weight:400;letter-spacing:-.03em}
+.iec-lane .score span{font-size:10.5px;color:var(--dim)}
+.iec-pill{display:inline-flex;align-items:center;gap:6px;font-family:${MONO};font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.iec-pill.ok{color:var(--accent);border-color:rgba(198,244,50,.35)}
+.iec-pill.bad{color:#FCA5A5;border-color:rgba(252,165,165,.35)}
+.iec-pill.amber{color:#FCD34D;border-color:rgba(252,211,77,.35)}
+.iec-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--dim)}
+.iec-legend span{display:inline-flex;align-items:center;gap:7px}
+.iec-legend i{width:18px;height:3px;border-radius:2px}
+.iec-verdict{position:relative;display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:#111309;border:1px solid rgba(198,244,50,.25);font-size:14px;line-height:1.6;color:#E4E4E7;animation:iecRise .5s cubic-bezier(.2,.8,.2,1) both}
+.iec-verdict b{color:var(--accent);font-weight:600}
+
+.iec-engines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.iec-engines{grid-template-columns:minmax(0,1fr)}}
+.iec-engine{position:relative;text-align:left;border-radius:20px;border:1px solid var(--line2);background:#0D0D10;padding:20px;display:flex;flex-direction:column;gap:14px;cursor:pointer;color:var(--text);transition:border-color .25s,transform .25s,box-shadow .25s}
+.iec-engine:hover:not(:disabled){border-color:#3F3F46;transform:translateY(-2px)}
+.iec-engine:disabled{cursor:not-allowed;opacity:.55}
+.iec-engine.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 24px 70px -34px rgba(198,244,50,.55)}
+.iec-engine .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.iec-engine .nm{font-size:19px;font-weight:600;letter-spacing:-.02em}
+.iec-engine .md{font-family:${MONO};font-size:11px;color:var(--dim);margin-top:4px}
+.iec-engine .radio{width:20px;height:20px;border-radius:50%;border:1.5px solid #52525B;display:grid;place-items:center;flex:none}
+.iec-engine.on .radio{border-color:var(--accent)}
+.iec-engine.on .radio:after{content:'';width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.iec-engine dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 16px;font-size:13px}
+.iec-engine dt{color:var(--dim)}
+.iec-engine dd{margin:0;color:#D4D4D8}
+.iec-engine dd.g{color:var(--accent)}
+.iec-engine dd.r{color:#FCA5A5}
+.iec-engine dd.y{color:#FCD34D}
+
+.iec-keybox{border-radius:24px;border:1px solid var(--line2);background:#0D0D10;padding:clamp(18px,2.4vw,30px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(18px,3vw,40px)}
+@media (max-width:900px){.iec-keybox{grid-template-columns:minmax(0,1fr)}}
+.iec-ksteps{display:flex;flex-direction:column;gap:4px;counter-reset:ks}
+.iec-kstep{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.iec-kstep:last-child{border-bottom:0}
+.iec-kstep .n{font-family:${MONO};font-size:12px;color:var(--accent);padding-top:2px}
+.iec-kstep b{display:block;font-size:14.5px;font-weight:600;margin-bottom:4px}
+.iec-kstep p{margin:0;font-size:12.5px;line-height:1.6;color:var(--dim)}
+.iec-kstep a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(198,244,50,.35)}
+.iec-keyfield{display:flex;flex-direction:column;gap:12px;justify-content:center}
+.iec-keyinput{position:relative;display:flex;align-items:center;height:58px;border-radius:14px;border:1px solid #3F3F46;background:#09090B;transition:border-color .2s,box-shadow .2s}
+.iec-keyinput:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px rgba(198,244,50,.1)}
+.iec-keyinput.ok{border-color:rgba(198,244,50,.6)}
+.iec-keyinput.err{border-color:rgba(252,165,165,.6);animation:iecShake .4s}
+@keyframes iecShake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.iec-keyinput input{flex:1;min-width:0;height:100%;background:transparent;border:0;outline:0;color:var(--text);font-family:${MONO};font-size:14px;padding:0 16px;letter-spacing:.02em}
+.iec-keyinput input::placeholder{color:#52525B}
+.iec-keyinput .lead{font-family:${MONO};font-size:11px;color:var(--dim);padding-left:16px;white-space:nowrap}
+.iec-keyinput button{margin-right:8px}
+.iec-keystate{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.55;color:var(--muted);min-height:22px}
+.iec-keystate.ok{color:var(--accent)}
+.iec-keystate.err{color:#FCA5A5}
+.iec-check{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#09090B;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none;animation:iecPop .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes iecPop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+.iec-fine{font-size:11.5px;line-height:1.7;color:var(--faint)}
+.iec-prefseg{display:inline-flex;padding:3px;border-radius:11px;border:1px solid var(--line2);gap:2px}
+.iec-prefseg button{height:30px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--dim);font-size:12.5px;cursor:pointer}
+.iec-prefseg button.on{background:#1C1F12;color:var(--accent)}
+.iec-prefseg button:disabled{opacity:.35;cursor:not-allowed}
+
+/* 开场页：还听不见你 */
+.iec-earless{position:relative;border-radius:16px;padding:16px;border:1px solid rgba(252,211,77,.3);background:linear-gradient(135deg,rgba(252,211,77,.06),rgba(198,244,50,.04));display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.iec-earless .t{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.iec-earless p{margin:0;font-size:12.5px;line-height:1.65;color:var(--muted)}
+.iec-earbars{display:flex;align-items:flex-end;gap:3px;height:22px}
+.iec-earbars i{width:3px;border-radius:2px;background:#3F3F46;animation:iecEar 1.4s ease-in-out infinite}
+@keyframes iecEar{0%,100%{height:4px}50%{height:18px}}
+.iec-nudge{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;border:1px solid rgba(252,211,77,.28);background:rgba(252,211,77,.05);font-size:13px;line-height:1.6;color:#E4E4E7;text-align:left;animation:iecRise .5s both}
+.iec-nudge b{color:#FCD34D;font-weight:600}
+.iec-nudge s{color:#FCA5A5;text-decoration-color:rgba(252,165,165,.6)}
+.iec-nudge em{font-style:normal;color:var(--accent)}
+.iec-asrmeta{font-family:${MONO};font-size:10.5px;color:var(--faint);letter-spacing:.03em}
+
 @media (prefers-reduced-motion:reduce){
   .iec-root *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.05ms!important}
 }
@@ -356,6 +475,19 @@ window.__ModuleLoader__.load({
       let bin = ''
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
       return btoa(bin)
+    }
+
+    // 去掉首尾静音（留 0.3 秒），送云识别的音频更短、更快
+    function trimSilence(pcm, rate) {
+      const win = Math.round(rate * 0.02)
+      const loud = (i) => { let p = 0; for (let j = i; j < Math.min(pcm.length, i + win); j++) p = Math.max(p, Math.abs(pcm[j])); return p > 0.02 }
+      let a = 0
+      while (a < pcm.length && !loud(a)) a += win
+      let b = pcm.length - win
+      while (b > a && !loud(b)) b -= win
+      if (b <= a) return pcm
+      const pad = Math.round(rate * 0.3)
+      return pcm.subarray(Math.max(0, a - pad), Math.min(pcm.length, b + win + pad))
     }
 
     function concatChunks(chunks) {
@@ -567,11 +699,11 @@ window.__ModuleLoader__.load({
         }
         setTranscribing(true)
         try {
-          const r = await rpc('transcribe', { wav: encodeWav(pcm, rate) })
+          const r = await rpc('transcribe', { wav: encodeWav(trimSilence(pcm, rate), rate) })
           if (!alive.current) return
           const cb = hRef.current
-          if (r && r.unavailable) cb.onUnavailable && cb.onUnavailable(r.reason || '本地识别不可用')
-          else if (cb.onFinal) cb.onFinal(String((r && r.text) || '').trim())
+          if (r && r.unavailable) cb.onUnavailable && cb.onUnavailable(r.reason || '本地识别不可用', r)
+          else if (cb.onFinal) cb.onFinal(String((r && r.text) || '').trim(), r || {})
         } catch (e) {
           const cb = hRef.current
           if (cb && cb.onUnavailable) cb.onUnavailable('转写失败：' + ((e && e.message) || e))
@@ -673,9 +805,10 @@ window.__ModuleLoader__.load({
           const pcm = concatChunks(s.chunks)
           const b64 = encodeWav(pcm, s.rate)
           const mine = session
-          rpc('transcribe', { wav: b64 })
+          rpc('transcribe', { wav: b64, partial: true })
             .then((r) => {
               if (!alive.current || mine !== s.session || !s.started) return
+              if (r && r.skip) return
               if (r && r.unavailable) {
                 s.started = false
                 stopSafe()
@@ -811,8 +944,9 @@ window.__ModuleLoader__.load({
     /*  开场（选岗位 / 难度 → 开始）                                          */
     /* ====================================================================== */
 
-    function Setup({ cfg, role, level, onRole, onLevel, onStart, busy, err, onRetry }) {
-      const sttOff = !!(cfg && cfg.stt && cfg.stt.available === false)
+    function Setup({ cfg, role, level, onRole, onLevel, onStart, busy, err, onRetry, onVoice }) {
+      const voice = (cfg && cfg.voice) || {}
+      const earless = !voice.engine
       const prog = (cfg && cfg.progress) || { sessions: 0, weakPoints: [] }
       const roles = (cfg && cfg.roles) || []
       const levels = (cfg && cfg.levels) || []
@@ -840,12 +974,17 @@ window.__ModuleLoader__.load({
 
           h('div', { className: 'iec-setupfoot' },
             h('span', null, h('b', null, 'EN-US'), ' · Samantha'),
-            h('span', null, h('b', null, 'LOCAL'), ' · 音频不出本机'),
+            voice.engine === 'cloud'
+              ? h('span', null, h('b', null, 'LING'), ' · 云识别，技术词更准')
+              : voice.engine === 'local'
+                ? h('span', null, h('b', null, 'LOCAL'), ' · 音频不出本机')
+                : h('span', null, h('b', null, 'VOICE'), ' · 还没接上'),
             h('span', null, h('b', null, '3 题'), ' · 1 次追问 · 逐词纠错')
           )
         ),
 
         h('div', { className: 'iec-setupcard iec-rise', style: { animationDelay: '90ms' } },
+          earless ? h(EarlessCard, { onOpen: onVoice }) : null,
           h('div', { className: 'iec-field' },
             h('span', { className: 'cap' }, '岗位'),
             h('div', { className: 'iec-roles' },
@@ -882,9 +1021,9 @@ window.__ModuleLoader__.load({
               '本场 3 题 · 约 8 分钟 · 每题一次追问')
           ),
 
-          sttOff
-            ? h('div', { className: 'iec-mini', style: { borderTop: '1px solid #1F1F23', paddingTop: 12 } },
-                '没检测到本地语音识别（需要 macOS 26 且已编译 bin/iec-transcribe）。这一场用打字作答，麦克风和导入会隐藏。')
+          voice.engine === 'local' && !voice.hasKey
+            ? h('button', { className: 'iec-mini', onClick: onVoice, style: { borderTop: '1px solid #1F1F23', paddingTop: 12, background: 'none', border: 0, borderTopStyle: 'solid', cursor: 'pointer', textAlign: 'left', color: '#8B8B94' } },
+                '本机识别常把技术词听错（cache → cash）。', h('span', { style: { color: ACCENT } }, '看本机和免费云识别的盲听对决 →'))
             : null
         )
       )
@@ -976,8 +1115,14 @@ window.__ModuleLoader__.load({
     /*  三栏零件                                                              */
     /* ====================================================================== */
 
-    function Header({ cfg, phase, meta, onFinish, onSetup }) {
+    function engineLabel(voice) {
+      const e = voice && voice.engine
+      return e === 'cloud' ? 'Ling 云' : e === 'local' ? '本机' : '未接上'
+    }
+
+    function Header({ cfg, phase, meta, onFinish, onSetup, onVoice }) {
       const model = (cfg && cfg.model) || '未选择模型'
+      const voice = cfg && cfg.voice
       return h('header', { className: 'iec-head' },
         h('div', { className: 'iec-brand' },
           h('span', { className: 'iec-logo' }, 'IE'),
@@ -985,6 +1130,7 @@ window.__ModuleLoader__.load({
           meta ? h('span', { className: 'iec-meta' }, meta) : null
         ),
         h('div', { className: 'iec-headright' },
+          cfg ? h('button', { className: 'iec-vchip' + (voice && voice.engine ? '' : ' warn'), onClick: onVoice, title: '听写引擎设置' }, h('i'), 'VOICE ' + engineLabel(voice)) : null,
           h('span', { className: 'iec-modelchip', title: model }, 'MODEL ' + model),
           phase === 'interview'
             ? h(Btn, { onClick: onFinish }, '结束面试')
@@ -1027,8 +1173,8 @@ window.__ModuleLoader__.load({
         weak[0] && weak[0].sample
           ? h('span', { className: 'iec-mini', style: { fontStyle: 'italic' } }, '最近一次：' + weak[0].sample)
           : null,
-        cfg && cfg.stt && cfg.stt.available === false
-          ? h('span', { className: 'iec-mini' }, '语音识别不可用，本场打字作答。')
+        cfg && cfg.voice && !cfg.voice.engine
+          ? h('span', { className: 'iec-mini' }, '语音识别还没接上，本场打字作答。')
           : null
       )
     }
@@ -1095,8 +1241,9 @@ window.__ModuleLoader__.load({
     function Stage({
       q, index, count, typeLabel, busy, sttOk, answerMode, setAnswerMode,
       recorder, draft, setDraft, partial, qWord, onSpeak, onSubmit, rpc,
-      err, msg, onSttOff
+      err, msg, onSttOff, voice, asrMeta, onVoice
     }) {
+      const engine = (voice && voice.engine) || ''
       const fileRef = useRef(null)
       const [status, setStatus] = useState('')
       const disabled = busy === 'evaluate' || busy === 'report'
@@ -1113,8 +1260,8 @@ window.__ModuleLoader__.load({
           if (!pcm.length) throw new Error('这个文件里没有音频')
           setStatus('正在转写…')
           const r = await rpc('transcribe', { wav: encodeWav(pcm, 16000) })
-          if (r && r.unavailable) { setStatus(''); onSttOff(r.reason || '本地识别不可用'); return }
-          setDraft(String((r && r.text) || '').trim())
+          if (r && r.unavailable) { setStatus(''); onSttOff(r.reason || '本地识别不可用', r); return }
+          setDraft(String((r && r.text) || '').trim(), r)
           setStatus('')
         } catch (e2) {
           setStatus('')
@@ -1125,7 +1272,7 @@ window.__ModuleLoader__.load({
       const subs = h('div', { className: 'iec-subs', 'data-empty': shown ? 'false' : 'true', 'data-live': recorder.recording || recorder.transcribing ? 'true' : 'false' },
         shown
           ? h(React.Fragment, null, shown, recorder.recording ? h('span', { className: 'iec-caret' }) : null)
-          : (recorder.transcribing ? '正在转写刚录的那段…' : recorder.recording ? '在听…' : mode === 'type' ? '下面直接打字，答完按「提交评分」。' : mode === 'file' ? '选一段录音，识别完核对一下文字，再按「提交评分」。' : '按圆球开始说，说完再按一下停止。')
+          : (recorder.transcribing ? (engine === 'cloud' ? 'Ling 云识别正在逐字听写…' : '正在转写刚录的那段…') : recorder.recording ? (engine === 'cloud' && !(voice.local && voice.local.available) ? '在听…说完按「说完了」，云识别约 3 秒出字' : '在听…') : mode === 'type' ? '下面直接打字，答完按「提交评分」。' : mode === 'file' ? '选一段录音，识别完核对一下文字，再按「提交评分」。' : '按圆球开始说，说完再按一下停止。')
       )
 
       const tabs = sttOk
@@ -1177,7 +1324,17 @@ window.__ModuleLoader__.load({
                         draft ? h(Btn, { onClick: () => { setDraft(''); setStatus(''); } , disabled: disabled }, '重录') : null
                       )
                 ),
-                h('div', { className: 'iec-hint' }, sttOk ? '本地识别在你这台机器上跑，音频不出本机。识别可能把技术词听错（cache → cash），评分时会自动按上下文还原。' : '语音识别不可用，换成打字即可。')
+                recorder.transcribing && engine === 'cloud'
+                  ? h('div', { className: 'iec-asrmeta', style: { color: ACCENT } }, 'LING 云识别逐字校对中…', partial ? ' 先看本机字幕' : '')
+                  : null,
+                asrMeta && asrMeta.engine && draft && !recorder.recording && !recorder.transcribing
+                  ? h('div', { className: 'iec-asrmeta' }, (asrMeta.engine === 'cloud' ? 'LING 云识别 · ' : '本机识别 · ') + (asrMeta.seconds ? asrMeta.seconds.toFixed(1) + 's' : '') + (asrMeta.fellBack ? ' · ' + asrMeta.fellBack : ''))
+                  : null,
+                h('div', { className: 'iec-hint' }, engine === 'cloud'
+                  ? (voice.local && voice.local.available ? '说话时本机先出字幕，说完交给 Ling 云识别逐字听写：技术词写对，语法错原样留下。' : '说完交给 Ling 云识别逐字听写：技术词写对，语法错原样留下。')
+                  : engine === 'local'
+                    ? h(React.Fragment, null, '本机识别，音频不出本机。它常把技术词听错（cache → cash）。', h('button', { className: 'iec-btn ghost', style: { height: 22, padding: '0 6px', fontSize: 12, color: ACCENT }, onClick: onVoice }, '换成云识别 →'))
+                    : '语音识别不可用，换成打字即可。')
               )
             : mode === 'file'
               ? h(React.Fragment, null,
@@ -1187,7 +1344,7 @@ window.__ModuleLoader__.load({
                     draft ? h(Btn, { variant: 'primary', big: true, onClick: () => onSubmit(draft), disabled: disabled || !draft.trim() }, '提交评分') : null
                   ),
                   subs,
-                  h('div', { className: 'iec-hint' }, status || '支持 wav / m4a / mp3；页面里先转成 16k 单声道再送本地识别。')
+                  h('div', { className: 'iec-hint' }, status || ('支持 wav / m4a / mp3；页面里先转成 16k 单声道再交给' + (engine === 'cloud' ? ' Ling 云识别。' : '本机识别。')))
                 )
               : h(React.Fragment, null,
                   h('textarea', {
@@ -1283,8 +1440,9 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ReviewView({ q, busy, err, onRetry, onNext, onFollowupSubmit, isLast, rpc }) {
+    function ReviewView({ q, busy, err, onRetry, onNext, onFollowupSubmit, isLast, rpc, onVoice }) {
       const fb = q.feedback || {}
+      const nudge = q.asrEngine === 'local' && fb.asrFixes && fb.asrFixes.length ? h(AsrNudge, { fixes: fb.asrFixes, onOpen: onVoice }) : null
       const [fuDraft, setFuDraft] = useState('')
       const [lit, setLit] = useState(null)
       const [activePair, setActivePair] = useState(-1)
@@ -1336,6 +1494,8 @@ window.__ModuleLoader__.load({
           h('div', { className: 'iec-gauge' }, h('b', { style: { fontSize: 40 } }, fmt(fb.total)), h('span', null, '/ 10')),
           h(DeltaRow, { prevScores: q.prevScores, fb, type: q.type })
         ),
+
+        nudge,
 
         h(Replay, { q, onSpeakPair: speakPair, lit, activePair, playing }),
 
@@ -1414,6 +1574,433 @@ window.__ModuleLoader__.load({
     /*  整页                                                                  */
     /* ====================================================================== */
 
+    /* ====================================================================== */
+    /*  听写引擎：本机 vs 云，对决 + 配置                                       */
+    /* ====================================================================== */
+
+    const DEMO_TECH = ['cache', 'redis', 'p99', 'kafka', 'kubernetes']
+    const DEMO_GRAMMAR = { design: 'designed', drop: 'dropped' } // 原话里故意留的两个语法错
+    // 不支持本机识别的机器上，「本机」一栏放 macOS 26 开发机上的实测结果（明确标注）
+    const LOCAL_SAMPLE = 'Last year, I designed a read-through cash with rediz, so our P99 latency dropped from 800 milliseconds to 120. We push every event to Kafka and run the services on Quberni.'
+
+    const dehyphen = (t) => String(t || '').replace(/-/g, ' ')
+
+    function laneWords(truth, heard) {
+      if (!truth) return tokenize(heard).map((w) => ({ w, cls: '' }))
+      const d = diffWords(dehyphen(truth), dehyphen(heard))
+      const tset = new Set(DEMO_TECH)
+      const fixed = new Set(Object.values(DEMO_GRAMMAR))
+      return d.after.map((t) => {
+        const k = norm(t.w)
+        if (t.changed) return { w: t.w, cls: fixed.has(k) ? 'fix' : 'bad' }
+        if (DEMO_GRAMMAR[k]) return { w: t.w, cls: 'gram' }
+        if (tset.has(k)) return { w: t.w, cls: 'tech' }
+        return { w: t.w, cls: '' }
+      })
+    }
+
+    function laneScore(heard) {
+      const ks = new Set(tokenize(dehyphen(heard)).map(norm))
+      const tech = DEMO_TECH.filter((k) => ks.has(k)).length
+      const gram = Object.keys(DEMO_GRAMMAR).filter((k) => ks.has(k)).length
+      return { tech, gram }
+    }
+
+    function truthWords(truth) {
+      return tokenize(dehyphen(truth)).map((w) => {
+        const k = norm(w)
+        return { w, cls: DEMO_GRAMMAR[k] ? 'gram' : DEMO_TECH.includes(k) ? 'tech' : '' }
+      })
+    }
+
+    // 逐词浮现
+    function useReveal(count, key) {
+      const [n, setN] = useState(0)
+      useEffect(() => {
+        setN(0)
+        if (!count) return
+        let i = 0
+        const t = setInterval(() => { i += 1; setN(i); if (i >= count) clearInterval(t) }, 55)
+        return () => clearInterval(t)
+      }, [count, key])
+      return n
+    }
+
+    function Lane({ who, model, words, waiting, note, score, win, truth, revealKey, diff }) {
+      const n = useReveal(words ? words.length : 0, revealKey)
+      return h('div', { className: 'iec-lane' + (truth ? ' truth' : '') + (win ? ' win' : '') },
+        h('div', { className: 'who' }, h('b', null, who), h('span', null, model)),
+        h('div', { className: 'txt', lang: 'en' },
+          words
+            ? words.slice(0, truth ? words.length : n).map((t, i) => h(React.Fragment, { key: i },
+                h('span', { className: 'wd ' + (diff && t.diff ? 'diff' : t.cls), title: t.cls === 'fix' ? '你说错了，它替你改对了：面试官就抓不到这个错' : t.cls === 'bad' ? '听错的词' : '' }, t.w), ' '))
+            : h('span', { className: 'wait' }, waiting || '')
+        ),
+        h('div', { className: 'score' }, score || null),
+        note ? h('div', { className: 'iec-fine', style: { gridColumn: '1 / -1', marginTop: -6 } }, note) : null
+      )
+    }
+
+    function b64Blob(b64, type) {
+      const bin = atob(b64)
+      const u8 = new Uint8Array(bin.length)
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i)
+      return new Blob([u8], { type })
+    }
+
+    let demoUrlP = null
+    function demoUrl(rpc) {
+      if (!demoUrlP) demoUrlP = rpc('demoAudio').then((r) => URL.createObjectURL(b64Blob(r.b64, r.type))).catch((e) => { demoUrlP = null; throw e })
+      return demoUrlP
+    }
+
+    let fontsLoaded = false
+    function loadFonts(rpc) {
+      if (fontsLoaded || typeof FontFace === 'undefined') return
+      fontsLoaded = true
+      rpc('fonts').then((f) => {
+        const mk = (_n, b64) => URL.createObjectURL(b64Blob(b64, 'font/woff2'))
+        const el = document.createElement('style')
+        el.textContent = "@font-face{font-family:'Inter Tight';src:url('" + mk('i', f.inter) + "') format('woff2');font-weight:100 900;font-display:swap}" +
+          "@font-face{font-family:'JetBrains Mono';src:url('" + mk('m', f.mono) + "') format('woff2');font-weight:100 900;font-display:swap}"
+        document.head.appendChild(el)
+      }).catch(() => { fontsLoaded = false })
+    }
+
+    function Waveform({ rpc, onPlay }) {
+      const [src, setSrc] = useState('')
+      useEffect(() => { demoUrl(rpc).then(setSrc).catch(() => {}) }, [rpc])
+      const [bars, setBars] = useState(() => new Array(96).fill(0.15))
+      const [pos, setPos] = useState(-1)
+      const audioRef = useRef(null)
+      useEffect(() => {
+        let dead = false
+        if (!src) return
+        ;(async () => {
+          try {
+            const buf = await (await fetch(src)).arrayBuffer()
+            const AC = window.AudioContext || window.webkitAudioContext
+            const ac = new AC()
+            const audio = await ac.decodeAudioData(buf)
+            ac.close && ac.close()
+            const data = audio.getChannelData(0)
+            const N = 96
+            const step = Math.floor(data.length / N)
+            const out = []
+            for (let i = 0; i < N; i++) {
+              let peak = 0
+              for (let j = i * step; j < (i + 1) * step; j += 8) peak = Math.max(peak, Math.abs(data[j] || 0))
+              out.push(peak)
+            }
+            const max = Math.max(...out) || 1
+            if (!dead) setBars(out.map((v) => clamp(v / max, 0.08, 1)))
+          } catch (e) {}
+        })()
+        return () => { dead = true }
+      }, [src])
+      const play = () => {
+        if (!src) return
+        stopSpeaking()
+        let a = audioRef.current
+        if (!a) {
+          a = new Audio(src)
+          audioRef.current = a
+          a.ontimeupdate = () => setPos(a.duration ? a.currentTime / a.duration : 0)
+          a.onended = () => setPos(-1)
+        }
+        if (!a.paused) { a.pause(); a.currentTime = 0; setPos(-1); return }
+        a.currentTime = 0
+        a.play().catch(() => {})
+        onPlay && onPlay()
+      }
+      useEffect(() => () => { const a = audioRef.current; if (a) a.pause() }, [])
+      const lit = pos < 0 ? -1 : Math.floor(pos * bars.length)
+      return h('div', { style: { display: 'flex', alignItems: 'center', gap: 14 } },
+        h('button', { className: 'iec-btn', style: { width: 44, height: 44, padding: 0, borderRadius: 22, flex: 'none' }, onClick: play, title: '播放原声', 'aria-label': '播放原声' },
+          pos >= 0 ? h(StopIcon, { size: 14 }) : h(PlayIcon, { size: 15 })),
+        h('div', { className: 'iec-wave', style: { flex: 1 }, onClick: play },
+          bars.map((v, i) => h('i', { key: i, className: i <= lit ? 'on' : '', style: { height: Math.round(6 + v * 54) + 'px' } })),
+          pos >= 0 ? h('span', { className: 'ph', style: { left: (pos * 100) + '%' } }) : null
+        )
+      )
+    }
+
+    // 录一段自己的声音（最长 15 秒），返回 base64 wav
+    function useClip() {
+      const st = useRef({})
+      const [on, setOn] = useState(false)
+      const [secs, setSecs] = useState(0)
+      const stopRef = useRef(null)
+      const start = useCallback(async (onDone, onErr) => {
+        if (!canRecord()) { onErr('这个环境没有麦克风接口'); return }
+        stopSpeaking()
+        let stream
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
+        } catch (e) { onErr('麦克风不可用或没有授权'); return }
+        const AC = window.AudioContext || window.webkitAudioContext
+        let ac
+        try { ac = new AC({ sampleRate: 16000 }) } catch (e) { ac = new AC() }
+        const src = ac.createMediaStreamSource(stream)
+        const proc = ac.createScriptProcessor(4096, 1, 1)
+        const chunks = []
+        proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))
+        src.connect(proc); proc.connect(ac.destination)
+        const t0 = Date.now()
+        setOn(true)
+        const tick = setInterval(() => { const s = (Date.now() - t0) / 1000; setSecs(Math.floor(s)); if (s > 15) finish() }, 200)
+        function finish() {
+          clearInterval(tick)
+          try { proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop()); ac.close() } catch (e) {}
+          setOn(false); setSecs(0); stopRef.current = null
+          const pcm = concatChunks(chunks)
+          if (pcm.length < 8000) { onErr('太短了，至少说两三秒'); return }
+          onDone(encodeWav(pcm, ac.sampleRate || 16000))
+        }
+        stopRef.current = finish
+      }, [])
+      const stop = useCallback(() => { if (stopRef.current) stopRef.current() }, [])
+      return { on, secs, start, stop }
+    }
+
+    function VoiceRoom({ rpc, voice, onVoice, onBack, backLabel }) {
+      const v = voice || {}
+      const localOk = !!(v.local && v.local.available)
+      const [duel, setDuel] = useState(null)
+      const [duelBusy, setDuelBusy] = useState(false)
+      const [duelErr, setDuelErr] = useState('')
+      const [round, setRound] = useState(0)
+      const [key, setKey] = useState('')
+      const [keyState, setKeyState] = useState({ kind: v.hasKey ? 'ok' : '', text: v.hasKey ? '已连上 · ' + v.keyTail : '' })
+      const [saving, setSaving] = useState(false)
+      const clip = useClip()
+      const engine = v.engine || ''
+      const firstRun = useRef(!localOk && !v.hasKey).current // 进来时这台机器完全听不见
+      const heard = firstRun && v.hasKey
+
+      const runDuel = useCallback(async (wav) => {
+        setDuelBusy(true); setDuelErr('')
+        try {
+          const r = await rpc('voiceDuel', wav ? { wav } : {})
+          setDuel(r); setRound((x) => x + 1)
+        } catch (e) { setDuelErr((e && e.message) || String(e)) } finally { setDuelBusy(false) }
+      }, [rpc])
+
+      useEffect(() => { runDuel() }, [])
+
+      const save = async (patch) => {
+        setSaving(true)
+        try {
+          const r = await rpc('voiceSave', patch)
+          onVoice(r)
+          if (patch.key !== undefined) {
+            if (patch.key) {
+              setKeyState({ kind: 'ok', text: '已连上 · ' + r.keyTail + ' · 用示例录音实测 ' + (r.check ? r.check.seconds.toFixed(1) : '—') + ' 秒出字' })
+              setKey('')
+              runDuel()
+            } else setKeyState({ kind: '', text: '已移除 key，回到本机识别' })
+          }
+        } catch (e) {
+          setKeyState({ kind: 'err', text: (e && e.message) || String(e) })
+        } finally { setSaving(false) }
+      }
+
+      const truth = duel && duel.truth
+      const localRes = duel ? duel.local : null
+      const cloudRes = duel ? duel.cloud : null
+      const localText = localRes && localRes.ok ? localRes.text : (!localOk && truth ? LOCAL_SAMPLE : '')
+      const cloudText = cloudRes && cloudRes.ok ? cloudRes.text : ''
+      const ls = truth && localText ? laneScore(localText) : null
+      const cs = truth && cloudText ? laneScore(cloudText) : null
+
+      let lw = localText ? laneWords(truth, localText) : null
+      let cw = cloudText ? laneWords(truth, cloudText) : null
+      if (!truth && lw && cw) {
+        const d = diffWords(localText, cloudText)
+        lw = d.before.map((t) => ({ w: t.w, cls: '', diff: t.changed }))
+        cw = d.after.map((t) => ({ w: t.w, cls: '', diff: t.changed }))
+      }
+
+      const scoreEl = (s, res, sample) => s
+        ? h(React.Fragment, null,
+            h('span', { className: 'iec-pill ' + (s.tech === DEMO_TECH.length ? 'ok' : 'bad') }, '技术词 ' + s.tech + '/' + DEMO_TECH.length),
+            h('span', { className: 'iec-pill ' + (s.gram === 2 ? 'ok' : 'amber') }, '语法错保留 ' + s.gram + '/2'),
+            h('span', null, sample ? 'macOS 26 实测' : (res && res.seconds ? res.seconds.toFixed(1) + ' 秒' : '')))
+        : res && res.ok ? h('span', null, res.seconds.toFixed(1) + ' 秒') : null
+
+      const localNote = !localOk && truth ? '这台机器用不了本机识别。这一栏放的是 macOS 26 开发机上同一段录音的实测结果，供对比。' : ''
+      const cloudWait = cloudRes && !cloudRes.ok
+        ? (v.hasKey ? '云识别出错：' + cloudRes.error : (firstRun ? '↑ 在上面粘上 key' : '↓ 在下面粘上 key') + '，这一栏会实时出结果。')
+        : duelBusy ? '正在听…' : ''
+
+      const verdict = ls && cs && cs.tech > ls.tech
+        ? h('div', { className: 'iec-verdict' },
+            h('span', { className: 'iec-check' }, '✓'),
+            h('span', null, '同一段录音，本机听错了 ', h('b', null, (DEMO_TECH.length - ls.tech) + ' 个技术词'),
+              ls.gram < 2 ? h(React.Fragment, null, '，还把你的 ', h('b', null, (2 - ls.gram) + ' 处语法错'), '悄悄改对了——面试官就没法纠你。') : '。',
+              ' 云识别逐字照录，错在哪就留在哪。'))
+        : null
+
+      const sel = (pref) => () => save({ engine: pref })
+
+      const keyBox = (
+        // key
+        h('section', { className: 'iec-keybox' },
+          h('div', null,
+            h('div', { className: 'iec-sectitle', style: { marginBottom: 8 } }, '接上 Ling 云识别 · 1 分钟'),
+            h('div', { className: 'iec-ksteps' },
+              h('div', { className: 'iec-kstep' }, h('span', { className: 'n' }, '01'),
+                h('div', null, h('b', null, '打开 Ling 开放平台'),
+                  h('p', null, '登录 ', h('a', { href: (v.cloud && v.cloud.signup) || 'https://chat.ant-ling.com/platform/api', target: '_blank', rel: 'noreferrer' }, 'chat.ant-ling.com/platform/api'), '，注册并登录。'))),
+              h('div', { className: 'iec-kstep' }, h('span', { className: 'n' }, '02'),
+                h('div', null, h('b', null, '创建一个令牌'), h('p', null, '新建一个 API 令牌，复制 sk- 开头的那串。'))),
+              h('div', { className: 'iec-kstep' }, h('span', { className: 'n' }, '03'),
+                h('div', null, h('b', null, '粘到右边，按「验证」'), h('p', null, '我会用上面那段示例录音真打一次云识别，听对了才保存。')))
+            )
+          ),
+          h('div', { className: 'iec-keyfield' },
+            h('div', { className: 'iec-keyinput' + (keyState.kind === 'ok' && !key ? ' ok' : keyState.kind === 'err' ? ' err' : '') , key: keyState.kind === 'err' ? keyState.text : 'k' },
+              h('span', { className: 'lead' }, 'LING KEY'),
+              h('input', {
+                type: 'password', value: key, spellCheck: false, autoComplete: 'off',
+                placeholder: v.hasKey ? '已保存 ' + v.keyTail + '，粘新的可替换' : 'sk-xxxxxxxxxxxxxxxx',
+                onChange: (e) => setKey(e.target.value),
+                onKeyDown: (e) => { if (e.key === 'Enter' && key.trim()) save({ key: key.trim() }) }
+              }),
+              h(Btn, { variant: 'primary', onClick: () => save({ key: key.trim() }), disabled: saving || !key.trim() }, saving ? '验证中…' : '验证')
+            ),
+            h('div', { className: 'iec-keystate ' + keyState.kind },
+              keyState.kind === 'ok' ? h('span', { className: 'iec-check' }, '✓') : null,
+              keyState.text || (localOk ? '不配也能用：本机识别照常工作。' : '这台机器没有本机识别，配上 key 才能开口答（打字作答不受影响）。')),
+            v.hasKey ? h('div', null, h(Btn, { variant: 'ghost', onClick: () => save({ key: '' }), disabled: saving }, '移除 key')) : null,
+            h('div', { className: 'iec-fine' },
+              'key 只存在这台电脑的 ~/.dsh-interview-coach/voice.json（仅本人可读），不进仓库、不进日志。用云识别时，你的录音会发给 api.ant-ling.com 转成文字；介意的话选「只用本机」。')
+          )
+        )
+      )
+
+      return h('div', { className: 'iec-voice iec-fadein' },
+        h('div', { className: 'iec-vhero' },
+          firstRun
+            ? h('div', null,
+                h('div', { className: 'iec-kicker', style: heard ? null : { color: '#FCD34D' } }, h('span', { className: 'iec-dot', style: heard ? null : { background: '#FCD34D' } }), heard ? 'VOICE ONLINE · 已接上' : 'NO EARS YET · 还听不见你'),
+                heard
+                  ? h('h1', { className: 'iec-vh1 iec-rise' }, h('em', null, '听见了。'), h('br'), '现在开口吧。')
+                  : h('h1', { className: 'iec-vh1' }, '先给面试官', h('br'), '接上', h('em', null, '耳朵'), '。'),
+                h('p', { className: 'iec-lede', style: { maxWidth: '52ch' } }, heard
+                  ? '云识别已经连上。下面同一段录音又听了一遍：技术词写对，语法错原样留下——面试官就能逐词纠你了。'
+                  : '这台电脑跑不了本机识别（要 macOS 26）。接上蚂蚁 Ling 的免费云识别：注册、建令牌、粘进来，1 分钟。不接也能打字练。'),
+                heard ? h('div', { style: { marginTop: 22 } }, h(Btn, { variant: 'primary', big: true, onClick: onBack }, '开始第一场面试 →')) : null
+              )
+            : h('div', null,
+                h('div', { className: 'iec-kicker' }, h('span', { className: 'iec-dot' }), 'VOICE ENGINE · 听写'),
+                h('h1', { className: 'iec-vh1' }, '面试官得先', h('em', null, '听清'), '，', h('br'), '才能纠得准。'),
+                h('p', { className: 'iec-lede', style: { maxWidth: '52ch' } },
+                  '评分、逐词纠错、母语重放，全建在「你到底说了什么」上。听写把 cache 写成 cash，后面每一步都在纠一句你没说过的话。下面这段录音，两个引擎同时在听。')
+              ),
+          h('div', { className: 'iec-vstat' },
+            h('div', null, h('b', { className: 'g' }, '¥0'), h('span', null, '两个引擎都免费')),
+            h('div', null, h('b', null, cloudRes && cloudRes.ok ? cloudRes.seconds.toFixed(1) + 's' : '~3s'), h('span', null, '云识别出字')),
+            h('div', null, h('b', null, !localOk ? '—' : localRes && localRes.ok ? localRes.seconds.toFixed(1) + 's' : '0.4s'), h('span', null, localOk ? '本机出字' : '本机识别不可用'))
+          )
+        ),
+
+        firstRun ? keyBox : null,
+
+        // 对决
+        h('section', { className: 'iec-duel' },
+          h('div', { className: 'iec-duelhead' },
+            h('div', null,
+              h('div', { className: 'iec-dueltitle' }, truth ? '盲听对决 · 一段带错的回答' : '盲听对决 · 你自己的声音'),
+              h('div', { className: 'iec-duelsub' }, truth
+                ? '这段回答里故意留了两个语法错（design、drop），夹着 5 个技术词。好的听写要把技术词写对，同时把你的错原样留下。'
+                : '没有标准答案，两边不一致的词用黄色标出来。你刚才说的是哪个，你自己最清楚。')
+            ),
+            h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
+              clip.on
+                ? h(Btn, { variant: 'primary', onClick: clip.stop }, '说完了 · ' + clip.secs + 's')
+                : h(Btn, { onClick: () => clip.start((wav) => runDuel(wav), (e) => setDuelErr(e)), disabled: duelBusy }, h(MicIcon, { size: 13 }), ' 用我的声音比'),
+              h(Btn, { onClick: () => runDuel(), disabled: duelBusy || clip.on }, duelBusy ? '正在听…' : truth ? '再比一次' : '换回示例录音')
+            )
+          ),
+          truth ? h(Waveform, { rpc }) : null,
+          duelErr ? h(ErrorBar, { message: duelErr }) : null,
+          h('div', { className: 'iec-lanes' },
+            truth ? h(Lane, { who: '你实际说的', model: 'GROUND TRUTH', words: truthWords(truth), truth: true, revealKey: 't',
+              score: h(React.Fragment, null, h('span', { className: 'iec-pill amber' }, '2 处语法错'), h('span', { className: 'iec-pill ok' }, '5 个技术词')) }) : null,
+            h(Lane, { who: '本机识别', model: 'Apple SpeechTranscriber · on-device', words: lw, revealKey: 'l' + round,
+              waiting: localRes && !localRes.ok && !lw ? localRes.error : duelBusy ? '正在听…' : '', score: scoreEl(ls, localRes, !localOk), note: localNote, diff: !truth }),
+            h(Lane, { who: 'Ling 云识别', model: 'Ming-3.0-audio-flash · api.ant-ling.com', words: cw, revealKey: 'c' + round,
+              waiting: cloudWait, score: scoreEl(cs, cloudRes), win: !!(cs && ls && cs.tech > ls.tech), diff: !truth })
+          ),
+          verdict,
+          truth ? h('div', { className: 'iec-legend' },
+            h('span', null, h('i', { style: { background: ACCENT } }), '技术词写对'),
+            h('span', null, h('i', { style: { background: '#FCA5A5' } }), '听错'),
+            h('span', null, h('i', { style: { background: '#FCD34D' } }), '语法错：实线 = 原样保留，虚线 = 被悄悄改对')) : null
+        ),
+
+        // 引擎选择
+        h('section', null,
+          h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 } },
+            h('div', { className: 'iec-sectitle' }, '用哪个引擎听你'),
+            h('div', { className: 'iec-prefseg' },
+              h('button', { className: v.pref === 'auto' ? 'on' : '', onClick: sel('auto'), disabled: saving }, '自动'),
+              h('button', { className: v.pref === 'local' ? 'on' : '', onClick: sel('local'), disabled: saving || !localOk }, '只用本机'),
+              h('button', { className: v.pref === 'cloud' ? 'on' : '', onClick: sel('cloud'), disabled: saving || !v.hasKey }, '只用云'))
+          ),
+          h('div', { className: 'iec-engines' },
+            h('button', { className: 'iec-engine' + (engine === 'local' ? ' on' : ''), disabled: !localOk || saving, onClick: sel('local') },
+              h('div', { className: 'top' },
+                h('div', null, h('div', { className: 'nm' }, '本机识别'), h('div', { className: 'md' }, 'Apple SpeechTranscriber · macOS 26')),
+                h('span', { className: 'radio' })),
+              h('dl', null,
+                h('dt', null, '状态'), h('dd', { className: localOk ? 'g' : 'r' }, localOk ? '这台机器可用' : '不可用：' + ((v.local && v.local.reason) || '需要 macOS 26')),
+                h('dt', null, '出字'), h('dd', null, '0.4 秒，边说边出字幕'),
+                h('dt', null, '隐私'), h('dd', { className: 'g' }, '音频不出本机'),
+                h('dt', null, '技术词'), h('dd', { className: 'r' }, '常听错：cache → cash，Kubernetes → Quberni'),
+                h('dt', null, '语法错'), h('dd', { className: 'y' }, '有时会替你改对，面试官就抓不到'))
+            ),
+            h('button', { className: 'iec-engine' + (engine === 'cloud' ? ' on' : ''), disabled: !v.hasKey || saving, onClick: sel('cloud') },
+              h('div', { className: 'top' },
+                h('div', null, h('div', { className: 'nm' }, 'Ling 云识别'), h('div', { className: 'md' }, '蚂蚁 Ling 开放平台 · Ming-3.0-audio-flash')),
+                h('span', { className: 'radio' })),
+              h('dl', null,
+                h('dt', null, '状态'), h('dd', { className: v.hasKey ? 'g' : 'y' }, v.hasKey ? '已连上 · ' + v.keyTail : '还没配置 key，1 分钟搞定'),
+                h('dt', null, '出字'), h('dd', null, '说完约 3 秒；有本机识别时边说边出字幕'),
+                h('dt', null, '费用'), h('dd', { className: 'g' }, '免费'),
+                h('dt', null, '技术词'), h('dd', { className: 'g' }, 'Redis、Kafka、Kubernetes、p99 都能写对'),
+                h('dt', null, '语法错'), h('dd', { className: 'g' }, '逐字照录，错在哪留在哪'))
+            )
+          )
+        ),
+
+        firstRun ? null : keyBox,
+
+        h('div', { style: { display: 'flex', justifyContent: 'center' } },
+          h(Btn, { variant: 'primary', big: true, onClick: onBack }, backLabel || '回到面试间'))
+      )
+    }
+
+    function EarlessCard({ onOpen }) {
+      return h('div', { className: 'iec-earless' },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 12 } },
+          h('div', { className: 'iec-earbars' }, [0, 1, 2, 3, 4, 5, 6].map((i) => h('i', { key: i, style: { animationDelay: (i * 0.12) + 's' } }))),
+          h('div', { className: 't' }, '这台电脑还听不见你')),
+        h('p', null, '本机识别要 macOS 26。接上蚂蚁 Ling 的免费云识别，1 分钟就能开口答，技术词还比本机听得准。现在也能先打字练。'),
+        h(Btn, { variant: 'primary', wide: true, onClick: onOpen }, '接上免费云识别 →'))
+    }
+
+    function AsrNudge({ fixes, onOpen }) {
+      const list = (fixes || []).slice(0, 3)
+      return h('div', { className: 'iec-nudge' },
+        h('span', null,
+          '本机识别把 ',
+          list.map((f, i) => h(React.Fragment, { key: i }, i ? '、' : '', h('em', null, f.meant), ' 听成了 ', h('s', null, f.heard))),
+          '。评分时已按上下文还原，但听写错得越多，纠错越不准。'),
+        h(Btn, { onClick: onOpen }, '换成云识别对比一下 →'))
+    }
+
     function Page(props) {
       const rpc = props.rpc
       const [cfg, setCfg] = useState(null)
@@ -1436,6 +2023,8 @@ window.__ModuleLoader__.load({
       const [report, setReport] = useState(null)
       const [startedAt, setStartedAt] = useState('')
       const [intro, setIntro] = useState(true)
+      const [asrMeta, setAsrMeta] = useState(null)
+      const [voiceOpen, setVoiceOpen] = useState(false)
 
       useEffect(() => {
         const t = setTimeout(() => setIntro(false), 2100)
@@ -1466,7 +2055,7 @@ window.__ModuleLoader__.load({
             setRole((s.defaults && s.defaults.role) || 'backend')
             setLevel((s.defaults && s.defaults.level) || 'mid')
           }
-          const off = !!(s.stt && s.stt.available === false)
+          const off = !(s.voice && s.voice.engine)
           setSttOk(!off)
           setAnswerMode(off ? 'type' : 'mic')
           setPhase('setup')
@@ -1480,8 +2069,9 @@ window.__ModuleLoader__.load({
 
       const recorder = useRecorder(rpc, {
         onPartial: (t) => setPartial(t),
-        onFinal: (t) => { setDraft(t); setPartial('') },
-        onUnavailable: (why) => {
+        onFinal: (t, r) => { setDraft(t); setPartial(''); setAsrMeta(r || null) },
+        onUnavailable: (why, r) => {
+          if (r && r.needSetup) { setMsg(why); setVoiceOpen(true); return }
           setSttOk(false)
           setAnswerMode('type')
           setMsg((why || '麦克风不可用') + ' 可以导入录音或打字。')
@@ -1566,8 +2156,10 @@ window.__ModuleLoader__.load({
             role, level, type: target.type, question: target.question, answer
           })
           const prev = target.feedback
+          const asrEngine = answerMode === 'type' ? 'type' : ((asrMeta && asrMeta.engine) || '')
           setQuestions((list) => list.map((x, i) => (i === index ? Object.assign({}, x, {
             answer,
+            asrEngine,
             feedback: fb,
             total: fb.total,
             prevScores: prev ? scoreOf(prev) : null,
@@ -1582,7 +2174,7 @@ window.__ModuleLoader__.load({
         } finally {
           setBusy('')
         }
-      }, [rpc, role, level, qi, questions, recorder, askFollowup])
+      }, [rpc, role, level, qi, questions, recorder, askFollowup, answerMode, asrMeta])
 
       const submitFollowup = useCallback(async (text) => {
         const answer = String(text || '').trim()
@@ -1676,11 +2268,31 @@ window.__ModuleLoader__.load({
         loadState({ keepPick: true })
       }, [recorder, loadState])
 
+      const onVoiceUpdate = useCallback((v) => {
+        setCfg((prev) => (prev ? Object.assign({}, prev, { voice: v }) : prev))
+        const ok = !!(v && v.engine)
+        setSttOk(ok)
+        if (ok) { setAnswerMode((m) => (m === 'type' ? 'mic' : m)); setMsg('') }
+      }, [])
+
+      const openVoice = useCallback(() => {
+        if (recorder.recording) recorder.stop(true)
+        stopSpeaking()
+        setVoiceOpen(true)
+      }, [recorder])
+
       const meta = phase === 'interview' || phase === 'report'
         ? roleZh + ' · ' + levelZh + ' · ' + (questions.length || 3) + ' 题'
         : ''
 
       const body = (() => {
+        if (voiceOpen && cfg) {
+          return h(VoiceRoom, {
+            rpc, voice: cfg.voice, onVoice: onVoiceUpdate,
+            onBack: () => setVoiceOpen(false),
+            backLabel: phase === 'interview' ? '回到这道题' : '回到面试间'
+          })
+        }
         if (phase === 'boot') {
           return h('div', { className: 'iec-setup', style: { gridTemplateColumns: 'minmax(0,1fr)' } },
             bootErr
@@ -1698,7 +2310,8 @@ window.__ModuleLoader__.load({
             onStart: startSession,
             busy,
             err,
-            onRetry: startSession
+            onRetry: startSession,
+            onVoice: openVoice
           })
         }
         if (busy === 'plan' && phase !== 'interview') {
@@ -1722,17 +2335,21 @@ window.__ModuleLoader__.load({
                   onRetry: backToAsk,
                   onNext: next,
                   onFollowupSubmit: submitFollowup,
-                  isLast: qi + 1 >= questions.length
+                  isLast: qi + 1 >= questions.length,
+                  onVoice: openVoice
                 })
               : h(Stage, {
                   q, index: qi, count: questions.length, typeLabel, busy,
                   sttOk, answerMode, setAnswerMode,
-                  recorder, draft, setDraft, partial, qWord,
+                  recorder, draft, partial, qWord,
+                  setDraft: (t, r) => { setDraft(t); if (r && r.engine) setAsrMeta(r) },
+                  voice: cfg && cfg.voice, asrMeta, onVoice: openVoice,
                   onSpeak: speakQuestion,
                   onSubmit: submitAnswer,
                   rpc,
                   err, msg,
-                  onSttOff: (why) => {
+                  onSttOff: (why, r) => {
+                    if (r && r.needSetup) { setMsg(why); setVoiceOpen(true); return }
                     setSttOk(false)
                     setAnswerMode('type')
                     setMsg((why || '本地识别不可用') + ' 可以打字作答。')
@@ -1759,7 +2376,8 @@ window.__ModuleLoader__.load({
           phase,
           meta,
           onFinish: finish,
-          onSetup: goSetup
+          onSetup: () => { setVoiceOpen(false); goSetup() },
+          onVoice: () => (voiceOpen ? setVoiceOpen(false) : openVoice())
         }),
 
         body,
@@ -1787,7 +2405,7 @@ window.__ModuleLoader__.load({
       if (document.getElementById(id)) return
       const el = document.createElement('style')
       el.id = id
-      el.textContent = FONT_CSS + CSS
+      el.textContent = CSS // 字体改由 loadFonts 走 rpc 注入
       document.head.appendChild(el)
     }
 
@@ -1796,6 +2414,7 @@ window.__ModuleLoader__.load({
     function apply(ctx) {
       ensureStyles()
       const connection = ctx.get('connection')
+      setTimeout(() => loadFonts(rpc), 0)
       const rpc = async (ep, payload) => {
         const r = await connection.rpc.call('/api', RPC_PREFIX + ep, payload || {})
         if (!r || r.ok !== true) {
