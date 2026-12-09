@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/icon.png" width="128" height="128" alt="dsh-interview-coach icon">
+  <img src="docs/cover.jpg" width="100%" alt="DSH English interview practice plugin">
 </p>
 
 <h1 align="center">dsh-interview-coach</h1>
