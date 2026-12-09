@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, mkdtempSync, rmSync
 import { execFile } from 'node:child_process'
 import { homedir, tmpdir, release } from 'node:os'
 import { join, dirname } from 'node:path'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 export const name = 'interview-coach'
@@ -727,6 +728,14 @@ function transcribeWav(b64) {
 const LING_URL = 'https://api.ant-ling.com/v1/chat/completions'
 const LING_MODEL = 'Ming-3.0-audio-flash'
 const LING_SIGNUP = 'https://chat.ant-ling.com/platform/api'
+const LING_TTS_URL = 'https://api.ant-ling.com/v1/audio/speech'
+const LING_TTS_MODEL = 'Ming-3.0-tts-0.5B'
+const TTS_RATE = 24000
+const TTS_VOICES = [
+  { id: 'US_Emma', name: 'Emma', tag: '美式 · 女声 · 自然对话' },
+  { id: 'UK_George', name: 'George', tag: '英式 · 男声 · 稳重' },
+  { id: 'UK_Charlotte', name: 'Charlotte', tag: '英式 · 女声 · 平稳' }
+]
 const DEMO_TRUTH = 'Last year I design a read-through cache with Redis, so our p99 latency drop from 800 milliseconds to 120. We push every event to Kafka and run the services on Kubernetes.'
 const VERBATIM_PROMPT = [
   'You are a verbatim speech-to-text engine for an English interview practice app.',
@@ -741,14 +750,19 @@ function voicePath() {
 function loadVoice() {
   try {
     const v = JSON.parse(readFileSync(voicePath(), 'utf8'))
-    return { engine: ['auto', 'local', 'cloud'].includes(v.engine) ? v.engine : 'auto', key: String(v.key || '') }
+    return {
+      engine: ['auto', 'local', 'cloud'].includes(v.engine) ? v.engine : 'auto',
+      key: String(v.key || ''),
+      tts: v.tts === 'system' ? 'system' : 'cloud',
+      ttsVoice: TTS_VOICES.some((x) => x.id === v.ttsVoice) ? v.ttsVoice : 'US_Emma'
+    }
   } catch {
-    return { engine: 'auto', key: '' }
+    return { engine: 'auto', key: '', tts: 'cloud', ttsVoice: 'US_Emma' }
   }
 }
 function saveVoice(v) {
   mkdirSync(dataDir(), { recursive: true })
-  writeFileSync(voicePath(), JSON.stringify({ engine: v.engine, key: v.key }, null, 2), 'utf8')
+  writeFileSync(voicePath(), JSON.stringify({ engine: v.engine, key: v.key, tts: v.tts || 'cloud', ttsVoice: v.ttsVoice || 'US_Emma' }, null, 2), 'utf8')
   try { chmodSync(voicePath(), 0o600) } catch {}
 }
 function keyTail(k) {
@@ -805,6 +819,73 @@ async function cloudTranscribe(b64, key) {
   return { text, seconds: (Date.now() - t0) / 1000 }
 }
 
+// 面试官的嗓子：Ling Ming TTS。同一句话只合成一次，缓存在 ~/.dsh-interview-coach/tts/
+function pcmToWav(pcm, rate) {
+  const h = Buffer.alloc(44)
+  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVE', 8); h.write('fmt ', 12)
+  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(rate, 24)
+  h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40)
+  return Buffer.concat([h, pcm])
+}
+const ttsInflight = new Map()
+async function cloudSpeak(text, voice, key) {
+  if (!key) throw new Error('还没配置 Ling key')
+  const id = createHash('sha1').update(LING_TTS_MODEL + '|' + voice + '|' + text).digest('hex').slice(0, 16)
+  const dir = join(dataDir(), 'tts')
+  const file = join(dir, id + '.wav')
+  if (existsSync(file)) return { wav: readFileSync(file), cached: true, seconds: 0, file }
+  if (ttsInflight.has(id)) return ttsInflight.get(id)
+  const job = (async () => {
+    const t0 = Date.now()
+    const ctl = new AbortController()
+    const timer = setTimeout(() => ctl.abort(), 30_000)
+    let res
+    try {
+      res = await fetch(LING_TTS_URL, {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+        body: JSON.stringify({ model: LING_TTS_MODEL, input: text, voice, response_format: 'pcm', sample_rate: TTS_RATE, stream: true, stream_format: 'sse' }),
+        signal: ctl.signal
+      })
+      if (res.status === 401 || res.status === 403) throw new Error('key 不对或已失效（401）')
+      if (res.status === 429) throw new Error('朗读太频繁了（429）')
+      if (!res.ok) throw new Error('Ling 朗读返回 ' + res.status)
+      const parts = []
+      let buf = ''
+      const dec = new TextDecoder()
+      for await (const chunk of res.body) {
+        buf += dec.decode(chunk, { stream: true })
+        let nl
+        while ((nl = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, nl).trim()
+          buf = buf.slice(nl + 1)
+          if (!line.startsWith('data:')) continue
+          let o = null
+          try { o = JSON.parse(line.slice(5).trim()) } catch {}
+          if (o && typeof o.audio === 'string' && o.audio) parts.push(Buffer.from(o.audio, 'base64'))
+        }
+      }
+      const pcm = Buffer.concat(parts)
+      if (!pcm.length) throw new Error('Ling 朗读没返回音频')
+      const wav = pcmToWav(pcm, TTS_RATE)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(file, wav)
+      try {
+        appendFileSync(join(tmpdir(), 'interview-coach-llm.log'), JSON.stringify({ t: new Date().toISOString(), tts: voice, secs: (Date.now() - t0) / 1000, file, chars: text.length }) + '\n')
+      } catch {}
+      return { wav, cached: false, seconds: (Date.now() - t0) / 1000, file }
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw new Error('Ling 朗读 30 秒没响应')
+      throw e
+    } finally {
+      clearTimeout(timer)
+      ttsInflight.delete(id)
+    }
+  })()
+  ttsInflight.set(id, job)
+  return job
+}
+
 async function localTranscribe(b64) {
   const t0 = Date.now()
   const out = await transcribeWav(b64)
@@ -834,6 +915,7 @@ async function voiceStatus() {
     local: { available: local.available, reason: local.reason },
     mac: macInfo(),
     cloud: { model: LING_MODEL, signup: LING_SIGNUP, host: 'api.ant-ling.com' },
+    tts: { pref: v.tts, voice: v.ttsVoice, cloud: !!v.key && v.tts === 'cloud', model: LING_TTS_MODEL, voices: TTS_VOICES },
     demoTruth: DEMO_TRUTH
   }
 }
@@ -1143,10 +1225,28 @@ export function apply(ctx) {
       return voiceStatus()
     },
 
+    // 面试官朗读：Ling TTS 合成整句，返回 wav（prefetch 只合成进缓存，不回传音频）
+    async speak(p) {
+      const v = loadVoice()
+      const text = String((p && p.text) || '').trim().slice(0, 2400)
+      const voice = TTS_VOICES.some((x) => x.id === (p && p.voice)) ? p.voice : v.ttsVoice
+      if (!text) return { fallback: true, reason: '没有要读的内容' }
+      if (!v.key || (v.tts !== 'cloud' && !(p && p.voice))) return { fallback: true, reason: '未启用 Ling 朗读' }
+      try {
+        const out = await cloudSpeak(text, voice, v.key)
+        if (p && p.prefetch) return { ok: true, cached: out.cached }
+        return { b64: out.wav.toString('base64'), type: 'audio/wav', voice, cached: out.cached, seconds: out.seconds }
+      } catch (e) {
+        return { fallback: true, reason: humanError(e) }
+      }
+    },
+
     // 保存：key 先真打一次云识别（用自带的示例录音）验证，通过才落盘
     async voiceSave(p) {
       const v = loadVoice()
       const engine = ['auto', 'local', 'cloud'].includes(p && p.engine) ? p.engine : v.engine
+      const tts = p && (p.tts === 'system' || p.tts === 'cloud') ? p.tts : v.tts
+      const ttsVoice = p && TTS_VOICES.some((x) => x.id === p.ttsVoice) ? p.ttsVoice : v.ttsVoice
       let key = v.key
       let check = null
       if (p && typeof p.key === 'string') {
@@ -1158,7 +1258,7 @@ export function apply(ctx) {
           check = out
         }
       }
-      saveVoice({ engine, key })
+      saveVoice({ engine, key, tts, ttsVoice })
       return Object.assign(await voiceStatus(), { check })
     },
 

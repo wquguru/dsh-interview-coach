@@ -378,6 +378,15 @@ window.__ModuleLoader__.load({
 .iec-check{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#09090B;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none;animation:iecPop .5s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes iecPop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
 .iec-fine{font-size:11.5px;line-height:1.7;color:var(--faint)}
+.iec-tvoices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.iec-tvoice{text-align:left;border-radius:16px;border:1px solid var(--line2);background:#0D0D10;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;color:var(--text);transition:border-color .25s,box-shadow .25s}
+.iec-tvoice:hover{border-color:#3a3f2a}
+.iec-tvoice.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 18px 50px -30px rgba(198,244,50,.55)}
+.iec-tvoice .nm{font-size:15px;font-weight:600}
+.iec-tvoice .md{font-size:12px;color:var(--dim);margin-top:3px}
+.iec-tvoice .play{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;color:var(--accent);font-size:12px;flex:none}
+.iec-tvoice .play.busy{animation:iecPulse 1s ease-in-out infinite}
+.iec-tvoice:disabled{opacity:.45;cursor:not-allowed}
 .iec-prefseg{display:inline-flex;padding:3px;border-radius:11px;border:1px solid var(--line2);gap:2px}
 .iec-prefseg button{height:30px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--dim);font-size:12.5px;cursor:pointer}
 .iec-prefseg button.on{background:#1C1F12;color:var(--accent)}
@@ -548,14 +557,91 @@ window.__ModuleLoader__.load({
       return pool.find((v) => v.localService) || pool[0]
     }
 
+    // 面试官的嗓子：配了 Ling key 就用 Ming TTS（更像真人），否则系统语音。Page 加载配置后填进来
+    const cloudVoice = { rpc: null, on: false }
+    let cloudStop = null
+
     function stopSpeaking() {
+      if (cloudStop) { const f = cloudStop; cloudStop = null; f() }
       if (!synth) return
       try { synth.cancel() } catch (e) {}
+    }
+
+    function speechText(text) { return tokenize(text).join(' ') }
+    function prefetchSpeech(text, wait) {
+      if (!cloudVoice.on || !cloudVoice.rpc || !text) return Promise.resolve()
+      const job = cloudVoice.rpc('speak', { text: speechText(text), prefetch: true }).catch(() => {})
+      return wait ? Promise.race([job, new Promise((r) => setTimeout(r, wait))]) : job
+    }
+
+    // 云端整句朗读：词的亮起按播放进度走（按词长 + 标点停顿分配时长）
+    function speakTokensCloud(tokens, o, fallback) {
+      let cancelled = false
+      let done = false
+      let raf = 0
+      let audio = null
+      let url = ''
+      let idx = -1
+      const emit = (i) => { if (i !== idx) { idx = i; if (o.onToken) o.onToken(i) } }
+      const finish = () => {
+        if (done) return
+        done = true
+        cancelAnimationFrame(raf)
+        if (audio) { try { audio.pause() } catch (e) {} }
+        if (url) URL.revokeObjectURL(url)
+        if (cloudStop === stop) cloudStop = null
+        window.__iecSpeaking = false
+        if (o.onToken) o.onToken(tokens.length)
+        if (o.onDone) o.onDone()
+      }
+      const stop = () => { cancelled = true; finish() }
+      cloudStop = stop
+      const weights = tokens.map((t) => t.replace(/[^A-Za-z0-9']/g, '').length + 2 + (/[.!?]$/.test(t) ? 5 : /[,;:]$/.test(t) ? 3 : 0))
+      const total = weights.reduce((a, b) => a + b, 0) || 1
+      const ends = []
+      let acc = 0
+      for (const w of weights) { acc += w; ends.push(acc / total) }
+      cloudVoice.rpc('speak', { text: tokens.join(' ') }).then((r) => {
+        if (cancelled) return
+        if (!r || !r.b64) { if (cloudStop === stop) cloudStop = null; done = true; fallback(); return }
+        const bin = atob(r.b64)
+        const bytes = new Uint8Array(bin.length)
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+        url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }))
+        audio = new Audio(url)
+        audio.onended = finish
+        audio.onerror = finish
+        const lead = 0.12
+        const tick = () => {
+          if (done) return
+          const d = audio.duration
+          if (d && isFinite(d)) {
+            const f = clamp((audio.currentTime - lead) / Math.max(0.5, d - lead - 0.25), 0, 0.999)
+            let i = 0
+            while (i < ends.length - 1 && ends[i] < f) i++
+            emit(i)
+          }
+          raf = requestAnimationFrame(tick)
+        }
+        audio.play().then(() => { window.__iecSpeaking = true; emit(0); raf = requestAnimationFrame(tick) }).catch(() => { if (cloudStop === stop) cloudStop = null; done = true; fallback() })
+      }).catch(() => { if (!cancelled) { if (cloudStop === stop) cloudStop = null; done = true; fallback() } })
+      return stop
     }
 
     // 读一串词，按 onboundary 逐词点亮；引擎不报 boundary 时用节拍兜底。
     // onToken(index) / onDone()
     function speakTokens(tokens, opts) {
+      const o = opts || {}
+      if (cloudVoice.on && cloudVoice.rpc && tokens.length) {
+        stopSpeaking()
+        let inner = null
+        const outer = speakTokensCloud(tokens, o, () => { inner = speakTokensSystem(tokens, o) })
+        return () => { outer(); if (inner) inner() }
+      }
+      return speakTokensSystem(tokens, o)
+    }
+
+    function speakTokensSystem(tokens, opts) {
       const o = opts || {}
       if (!synth || !tokens.length || typeof window.SpeechSynthesisUtterance !== 'function') {
         if (o.onDone) o.onDone()
@@ -725,7 +811,10 @@ window.__ModuleLoader__.load({
         const session = s.session
         let stream = null
         // 开口前先让面试官闭嘴：否则麦克风会把朗读的尾巴也录进去
-        try { if (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking) { speechSynthesis.cancel(); await new Promise((r) => setTimeout(r, 250)) } } catch {}
+        try {
+          const talking = !!cloudStop || (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking)
+          if (talking) { stopSpeaking(); await new Promise((r) => setTimeout(r, 250)) }
+        } catch {}
         try {
           const gum = navigator.mediaDevices.getUserMedia({
             audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -1453,6 +1542,8 @@ window.__ModuleLoader__.load({
 
       const pairs = useMemo(() => ((fb.rewrite && fb.rewrite.length) ? fb.rewrite : [{ original: q.answer || '', native: fb.reference || q.answer || '' }]), [fb, q.answer])
 
+      useEffect(() => { prefetchSpeech(pairs.map((p) => p.native).join(' ')) }, [pairs])
+
       const speakAll = () => {
         const flat = []
         pairs.forEach((p, pi) => tokenize(p.native).forEach((w, ti) => flat.push({ pi, ti, w })))
@@ -1975,11 +2066,53 @@ window.__ModuleLoader__.load({
           )
         ),
 
+        h(InterviewerVoice, { rpc, v, save, saving }),
+
         firstRun ? null : keyBox,
 
         h('div', { style: { display: 'flex', justifyContent: 'center' } },
           h(Btn, { variant: 'primary', big: true, onClick: onBack }, backLabel || '回到面试间'))
       )
+    }
+
+    const VOICE_SAMPLE = 'Thanks for coming in. Walk me through a system you designed, and the trade-offs you made along the way.'
+    function InterviewerVoice({ rpc, v, save, saving }) {
+      const t = v.tts || {}
+      const voices = t.voices || []
+      const cloud = !!t.cloud
+      const [busy, setBusy] = useState('')
+      const [err, setErr] = useState('')
+      const audioRef = useRef(null)
+      useEffect(() => () => { if (audioRef.current) audioRef.current.pause() }, [])
+      const preview = async (id) => {
+        if (!v.hasKey) return
+        stopSpeaking()
+        if (audioRef.current) audioRef.current.pause()
+        setBusy(id); setErr('')
+        try {
+          const r = await rpc('speak', { text: VOICE_SAMPLE, voice: id })
+          if (!r || !r.b64) throw new Error((r && r.reason) || '没拿到音频')
+          const url = URL.createObjectURL(b64Blob(r.b64, 'audio/wav'))
+          const a = new Audio(url)
+          audioRef.current = a
+          a.onended = () => URL.revokeObjectURL(url)
+          await a.play()
+        } catch (e) { setErr((e && e.message) || String(e)) } finally { setBusy('') }
+      }
+      const pick = (id) => { save({ tts: 'cloud', ttsVoice: id }); preview(id) }
+      return h('section', null,
+        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 } },
+          h('div', { className: 'iec-sectitle' }, '面试官的声音'),
+          h('div', { className: 'iec-prefseg' },
+            h('button', { className: cloud ? 'on' : '', onClick: () => save({ tts: 'cloud' }), disabled: saving || !v.hasKey }, 'Ling 真人感'),
+            h('button', { className: !cloud ? 'on' : '', onClick: () => save({ tts: 'system' }), disabled: saving }, '系统语音'))),
+        h('div', { className: 'iec-tvoices' }, voices.map((x) => h('button', {
+          key: x.id, className: 'iec-tvoice' + (cloud && t.voice === x.id ? ' on' : ''), disabled: !v.hasKey || saving, onClick: () => pick(x.id)
+        },
+          h('div', null, h('div', { className: 'nm' }, x.name), h('div', { className: 'md' }, x.tag)),
+          h('span', { className: 'play' + (busy === x.id ? ' busy' : '') }, '▶')))),
+        h('p', { className: 'iec-hint', style: { marginTop: 12, color: err ? '#FCA5A5' : undefined } },
+          err || (v.hasKey ? 'Ling ' + (t.model || 'Ming TTS') + ' 合成，出题和母语重放都用这个声音；同一句只合成一次，缓存在本机。' : '接上 Ling key 后可以换成真人感的面试官声音，现在用系统语音 Samantha。')))
     }
 
     function EarlessCard({ onOpen }) {
@@ -2067,6 +2200,11 @@ window.__ModuleLoader__.load({
 
       useEffect(() => { loadState() }, [loadState])
 
+      useEffect(() => {
+        cloudVoice.rpc = rpc
+        cloudVoice.on = !!(cfg && cfg.voice && cfg.voice.tts && cfg.voice.tts.cloud)
+      }, [rpc, cfg && cfg.voice])
+
       const recorder = useRecorder(rpc, {
         onPartial: (t) => setPartial(t),
         onFinal: (t, r) => { setDraft(t); setPartial(''); setAsrMeta(r || null) },
@@ -2111,6 +2249,9 @@ window.__ModuleLoader__.load({
             followupAsked: false, prevScores: null, prevTotal: null
           }))
           if (!list.length) throw new Error('没有拿到题目')
+          // 第一题先合成好再开场（最多等 8 秒），其余题后台合成
+          await prefetchSpeech(list[0].question, 8000)
+          list.slice(1).forEach((x) => prefetchSpeech(x.question))
           setQuestions(list)
           setQi(0)
           setView('ask')
