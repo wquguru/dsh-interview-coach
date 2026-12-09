@@ -35,17 +35,31 @@
 
 The plugin (`plugin/`, npm package `dsh-interview-coach`) adds a full-page interview room to the left sidebar of **LobsterAI** (NetEase Youdao's open-source desktop agent, built on DeepSeek Harness). Scoring and prompts use LobsterAI's default model (consuming LobsterAI credits, so no separate LLM key is needed).
 
+1. Open **LobsterAI** and go to **设置 → 插件 → 添加插件** (Settings → Plugins → Add Plugin).
+2. Paste the repository root URL (subpath URLs like `.../tree/main/plugin` fail with `a URL must point at a git repository or a tarball`):
+
+   ```text
+   https://github.com/wquguru/dsh-interview-coach
+   ```
+
+3. Click **安装** (Install). LobsterAI pulls the repo via `pnpm` in about 10 seconds with no `git clone` or terminal commands required, adds **英文面试官 v1.0.0 · 含专属面板** to your plugin list, and shows the **英文面试官** entry in the left sidebar.
+
+On macOS 26 with Xcode Command Line Tools installed, the on-device speech recognizer compiles automatically once in the background (~1 minute) after installation, and you can start typing answers while it finishes. If Command Line Tools or macOS 26 are absent, compilation is skipped silently so you can type answers, import audio recordings, or connect cloud ASR.
+
+<details><summary>Developer install (local folder): clone and load plugin/ directly</summary>
+
+For modifying the plugin locally, clone the repository and paste the absolute path to `dsh-interview-coach/plugin/` into **设置 → 插件 → 添加插件** (Settings → Plugins → Add Plugin):
+
 ```bash
 git clone https://github.com/wquguru/dsh-interview-coach.git
-cd dsh-interview-coach/plugin
-bash scripts/build-native.sh
 ```
 
-Then open LobsterAI → **设置 → 插件 → 添加插件** (Settings → Plugins → Add Plugin), paste the absolute path to `plugin/`, and click **安装** (Install).
+The native recognizer builds automatically inside LobsterAI, or you can run `bash scripts/build-native.sh` inside `plugin/` during local development.
 
-<details><summary>Optional setup: skip native build, connect free Ling cloud speech, or try manual options</summary>
+</details>
 
-- **No macOS 26 / skip `build-native.sh`**: Compiling the local recognizer requires macOS 26 and Xcode Command Line Tools. Skip `bash scripts/build-native.sh` if you are on another setup—the app guides you to connect Ling cloud ASR or type your answers directly.
+<details><summary>Optional setup: connect free Ling cloud speech, daily drills, or architecture details</summary>
+
 - **Connect Ling cloud ASR (keeps your grammar mistakes intact)**: Sign up at [chat.ant-ling.com/platform/api](https://chat.ant-ling.com/platform/api), create an `sk-` API token, paste it into the plugin's **听写引擎** (voice engine) page, and click **验证** (Verify), which runs a live test clip before saving.
 - **Daily agent drills**: Once installed, LobsterAI's agent gains two tools (`english_drill` and `english_progress`), which you can hook into a weekday `08:30` scheduled task.
 - **Plugin architecture & RPC details**: See [plugin/README.md](./plugin/README.md).
@@ -178,6 +192,13 @@ LobsterAI runs on both macOS and Windows, and the plugin includes a fallback onb
 - Scores come from an LLM and vary slightly across models, so watching your trend over multiple sessions matters more than any single score.
 - On-device `SpeechTranscriber` mishears technical terms (`cache` → `cash`, `Redis` → `rediz`) and auto-fixes tense errors, which is why 自动 (auto) mode prefers Ling cloud ASR once a key is configured.
 - LobsterAI's left sidebar allows at most two active plugins at the same time.
+
+</details>
+
+<details>
+<summary>How do I switch from a local directory install to the GitHub install?</summary>
+
+Remove the plugin from LobsterAI's plugin list, completely quit LobsterAI (`⌘Q`), reopen it, and then install `https://github.com/wquguru/dsh-interview-coach` via **设置 → 插件 → 添加插件** (Settings → Plugins → Add Plugin). Skipping the full quit causes LobsterAI to retain the old path and fail with `"启用插件时失败"` (failed to enable plugin).
 
 </details>
 

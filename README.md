@@ -26,20 +26,35 @@
 
 插件版装进 LobsterAI（网易有道基于 DeepSeek Harness 开发的开源桌面 AI 助手）后，左栏会出现 **英文面试官** 整页应用。出题和评分直接用宿主当前默认模型，不用再填模型 Key。
 
-```bash
-git clone https://github.com/wquguru/dsh-interview-coach.git
-cd dsh-interview-coach/plugin
-bash scripts/build-native.sh
-```
+1. 打开 LobsterAI，进入 **设置 → 插件 → 添加插件**。
+2. 粘贴下面这个仓库根地址（填 `.../tree/main/plugin` 子目录链接会报错 `a URL must point at a git repository or a tarball`）：
 
-接着打开 LobsterAI，进入 **设置 → 插件 → 添加插件**，填入 `plugin/` 目录的绝对路径点击安装即可。更多插件结构与实现见 [plugin/README.md](./plugin/README.md)。
+   ```text
+   https://github.com/wquguru/dsh-interview-coach
+   ```
+
+3. 点击 **安装**，LobsterAI 会在后台通过 pnpm 拉取代码，约 10 秒装好。完成后插件列表会出现 **英文面试官 v1.0.0 · 含专属面板**，左栏出现 **英文面试官** 入口。
+
+装好后插件会自动在后台编译一次本机语音识别器（约 1 分钟，需要 macOS 26 且已安装 Xcode Command Line Tools；未装命令行工具会直接跳过，不弹安装框）。编译期间可以先打字作答，没有本机识别的机器也能直接打字、导入录音或接入云识别。
 
 <details>
-<summary>没有 macOS 26、跳过本机编译，或接入免费云识别</summary>
+<summary>开发者备选：从本地目录安装与源码说明</summary>
 
-1. `bash scripts/build-native.sh` 用于编译本机语音识别器（需要 macOS 26 与 Xcode Command Line Tools）。不编译也能直接用云识别或打字作答。
-2. 接入 Ling 开放平台（蚂蚁提供的语音与大模型平台）云识别：前往 `chat.ant-ling.com/platform/api` 注册登录后新建 `sk-` 开头的 API 令牌，粘到插件的 **听写引擎** 页点击验证，插件会用示例录音真打一次接口，通过后自动保存。
-3. 即使接好云识别，录音时仍由本机识别刷新实时字幕，说完后再出云端最终稿；没有本机识别的电脑会直接引导接云识别或打字。
+想改代码再加载本地目录的开发者，可以先克隆仓库：
+
+```bash
+git clone https://github.com/wquguru/dsh-interview-coach.git
+```
+
+接着打开 LobsterAI，进入 **设置 → 插件 → 添加插件**，在弹窗里填入 `dsh-interview-coach/plugin` 目录的绝对路径点击安装即可（本机语音识别器会在装好后自动后台编译，无需手动执行 `bash scripts/build-native.sh`）。更多插件结构与实现见 [plugin/README.md](./plugin/README.md)。
+
+</details>
+
+<details>
+<summary>接入免费云识别（Ling 开放平台）</summary>
+
+1. 前往 `chat.ant-ling.com/platform/api` 注册登录后新建 `sk-` 开头的 API 令牌，粘到插件的 **听写引擎** 页点击验证，插件会用示例录音真打一次接口，通过后自动保存。
+2. 即使接好云识别，录音时仍由本机识别刷新实时字幕，说完后再出云端最终稿；没有本机识别的电脑会直接引导接云识别或打字。
 
 </details>
 
@@ -163,6 +178,15 @@ LobsterAI 定时任务调用 <code>english_drill</code> 按弱项出一道题，
 LobsterAI 宿主本身支持 macOS 和 Windows，网页版在主流浏览器里也可以用，但本机识别依赖 macOS 26 自带的 SpeechTranscriber。没有本机识别时，插件开场会引导接云识别或打字作答（见 [无本机识别引导截图](docs/plugin/13-no-ears-onboarding.png)），不过这套引导流程目前只在 Mac 上用开发开关模拟测过，**Windows 真机还没实测**。
 
 另外几条已知限制：评分来自模型，不同模型打分尺度不同，看多场趋势比盯单场绝对分更有参考意义；本机识别会把技术词听偏且会把错的时态自动改对；LobsterAI 左栏最多同时放两个插件。
+
+</details>
+
+<details>
+<summary>之前从本地目录装过，怎么改成从 GitHub 安装？</summary>
+
+先在 LobsterAI 插件列表里移除旧插件，按 `⌘Q` 完全退出 LobsterAI 并重新打开，最后再粘贴仓库根地址 `https://github.com/wquguru/dsh-interview-coach` 重新安装。
+
+如果移除后没有完全退出就直接安装，LobsterAI 会沿用旧的本地路径，导致 **启用插件时失败**。另外添加插件时请填仓库根地址，填 `.../tree/main/plugin` 子目录链接会报错 `a URL must point at a git repository or a tarball`。
 
 </details>
 
